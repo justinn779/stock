@@ -421,3 +421,66 @@ button:disabled {
   color: #6c7693;
   font-size: 12px;
 }
+
+.chip-panel {
+  grid-column: 1 / -1;
+}
+
+.chip-date {
+  margin-left: auto;
+  font-size: 11px;
+  color: #6c7693;
+  font-weight: 400;
+}
+
+.chip-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 800px) {
+  .chip-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.chip-row-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #11162280;
+  border: 1px solid #262c40;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.chip-row-total {
+  border-color: #2f6fed;
+}
+
+.chip-label {
+  font-size: 11px;
+  color: #6c7693;
+}
+
+.chip-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.chip-value-pos {
+  color: #5fd38d;
+}
+
+.chip-value-neg {
+  color: #e36a6a;
+}
+
+.chip-value-flat,
+.chip-value-na {
+  color: #6c7693;
+}

@@ -1,4 +1,4 @@
-import type { QuoteSummary, Recommendation, TrackedSymbol } from './types';
+import type { ChipMetric, QuoteSummary, Recommendation, TrackedSymbol } from './types';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
 
@@ -58,4 +58,12 @@ export async function removeSymbol(market: 'TW' | 'US', code: string): Promise<v
   if (!res.ok) {
     throw new Error(`移除失敗：HTTP ${res.status}`);
   }
+}
+
+export function fetchChipHistory(code: string): Promise<ChipMetric[]> {
+  return getJson(`/api/chip/${encodeURIComponent(code)}/history`);
+}
+
+export function runChipIngestion(): Promise<ChipMetric[]> {
+  return getJson('/api/chip/run');
 }

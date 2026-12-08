@@ -43,3 +43,16 @@ export interface SymbolRef {
   nameZh: string;
   nameEn?: string;
 }
+
+export interface ChipMetric {
+  code: string;
+  tradeDate: string;
+  foreignNetShares: number | null;
+  trustNetShares: number | null;
+  dealerNetShares: number | null;
+  institutionalNetShares: number | null;
+  marginBalance: number | null;
+  marginBalanceChange: number | null;
+  shortBalance: number | null;
+  shortBalanceChange: number | null;
+}

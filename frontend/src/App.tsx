@@ -2,21 +2,24 @@ import { useCallback, useEffect, useState } from 'react';
 import './App.css';
 import {
   addSymbol,
+  fetchChipHistory,
   fetchQuoteHistory,
   fetchQuotes,
   fetchRecommendations,
   fetchSymbols,
   removeSymbol,
+  runChipIngestion,
   runIngestion,
   runSignals,
 } from './api';
 import { AlertIcon, ClockIcon, RefreshIcon } from './components/Icons';
+import { ChipPanel } from './components/ChipPanel';
 import { PriceChart } from './components/PriceChart';
 import { QuoteTable } from './components/QuoteTable';
 import { RecommendationCard } from './components/RecommendationCard';
 import twSymbolsData from './data/twSymbols.json';
 import usSymbolsData from './data/usSymbols.json';
-import type { QuoteSummary, Recommendation, SymbolRef, TrackedSymbol } from './types';
+import type { ChipMetric, QuoteSummary, Recommendation, SymbolRef, TrackedSymbol } from './types';
 
 const TW_REFERENCE: SymbolRef[] = twSymbolsData;
 const US_REFERENCE: SymbolRef[] = usSymbolsData;
@@ -27,6 +30,7 @@ function App() {
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
   const [history, setHistory] = useState<QuoteSummary[]>([]);
+  const [chipHistory, setChipHistory] = useState<ChipMetric[]>([]);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,22 +68,38 @@ function App() {
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
   }, [selectedSymbol]);
 
+  const selectedMarket = trackedSymbols.find((s) => s.code === selectedSymbol)?.market ?? null;
+
+  useEffect(() => {
+    if (!selectedSymbol || selectedMarket !== 'TW') {
+      setChipHistory([]);
+      return;
+    }
+    fetchChipHistory(selectedSymbol)
+      .then(setChipHistory)
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+  }, [selectedSymbol, selectedMarket]);
+
   const handleRunAll = useCallback(async () => {
     setBusy(true);
     setError(null);
     try {
       await runIngestion();
       await runSignals();
+      await runChipIngestion();
       await refresh();
       if (selectedSymbol) {
         setHistory(await fetchQuoteHistory(selectedSymbol));
+        if (selectedMarket === 'TW') {
+          setChipHistory(await fetchChipHistory(selectedSymbol));
+        }
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
-  }, [refresh, selectedSymbol]);
+  }, [refresh, selectedSymbol, selectedMarket]);
 
   const handleAdd = useCallback(
     async (market: 'TW' | 'US', entry: SymbolRef) => {
@@ -167,6 +187,10 @@ function App() {
       <div className="grid">
         <PriceChart symbol={selectedSymbol} history={history} />
         <RecommendationCard recommendation={selectedRecommendation} quote={selectedQuote} />
+      </div>
+
+      <div className="grid">
+        <ChipPanel symbol={selectedSymbol} market={selectedMarket} history={chipHistory} />
       </div>
     </div>
   );

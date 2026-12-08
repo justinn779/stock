@@ -30,3 +30,16 @@ export interface Recommendation {
   rationaleJson: string;
   ts: string;
 }
+
+export interface TrackedSymbol {
+  code: string;
+  market: 'TW' | 'US';
+  nameZh: string | null;
+  nameEn: string | null;
+}
+
+export interface SymbolRef {
+  code: string;
+  nameZh: string;
+  nameEn?: string;
+}

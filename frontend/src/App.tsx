@@ -1,14 +1,29 @@
 import { useCallback, useEffect, useState } from 'react';
 import './App.css';
-import { fetchQuoteHistory, fetchQuotes, fetchRecommendations, runIngestion, runSignals } from './api';
+import {
+  addSymbol,
+  fetchQuoteHistory,
+  fetchQuotes,
+  fetchRecommendations,
+  fetchSymbols,
+  removeSymbol,
+  runIngestion,
+  runSignals,
+} from './api';
 import { AlertIcon, ClockIcon, RefreshIcon } from './components/Icons';
 import { PriceChart } from './components/PriceChart';
 import { QuoteTable } from './components/QuoteTable';
 import { RecommendationCard } from './components/RecommendationCard';
-import type { QuoteSummary, Recommendation } from './types';
+import twSymbolsData from './data/twSymbols.json';
+import usSymbolsData from './data/usSymbols.json';
+import type { QuoteSummary, Recommendation, SymbolRef, TrackedSymbol } from './types';
+
+const TW_REFERENCE: SymbolRef[] = twSymbolsData;
+const US_REFERENCE: SymbolRef[] = usSymbolsData;
 
 function App() {
   const [quotes, setQuotes] = useState<QuoteSummary[]>([]);
+  const [trackedSymbols, setTrackedSymbols] = useState<TrackedSymbol[]>([]);
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
   const [history, setHistory] = useState<QuoteSummary[]>([]);
@@ -19,9 +34,14 @@ function App() {
   const refresh = useCallback(async () => {
     try {
       setError(null);
-      const [quoteList, recoList] = await Promise.all([fetchQuotes(), fetchRecommendations()]);
+      const [quoteList, recoList, symbolList] = await Promise.all([
+        fetchQuotes(),
+        fetchRecommendations(),
+        fetchSymbols(),
+      ]);
       setQuotes(quoteList);
       setRecommendations(recoList);
+      setTrackedSymbols(symbolList);
       setLastUpdated(new Date());
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -61,6 +81,37 @@ function App() {
     }
   }, [refresh, selectedSymbol]);
 
+  const handleAdd = useCallback(
+    async (market: 'TW' | 'US', entry: SymbolRef) => {
+      try {
+        setError(null);
+        await addSymbol({ code: entry.code, market, nameZh: entry.nameZh, nameEn: entry.nameEn });
+        await refresh();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+      }
+    },
+    [refresh],
+  );
+
+  const handleRemove = useCallback(
+    async (market: 'TW' | 'US', code: string) => {
+      try {
+        setError(null);
+        await removeSymbol(market, code);
+        if (selectedSymbol === code) {
+          setSelectedSymbol(null);
+        }
+        await refresh();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+      }
+    },
+    [refresh, selectedSymbol],
+  );
+
+  const twTracked = trackedSymbols.filter((s) => s.market === 'TW');
+  const usTracked = trackedSymbols.filter((s) => s.market === 'US');
   const twQuotes = quotes.filter((q) => q.market === 'TW');
   const usQuotes = quotes.filter((q) => q.market === 'US');
   const selectedRecommendation = recommendations.find((r) => r.symbol === selectedSymbol) ?? null;
@@ -89,8 +140,28 @@ function App() {
       )}
 
       <div className="grid">
-        <QuoteTable title="台股" badge="TW" quotes={twQuotes} selectedSymbol={selectedSymbol} onSelect={setSelectedSymbol} />
-        <QuoteTable title="美股" badge="US" quotes={usQuotes} selectedSymbol={selectedSymbol} onSelect={setSelectedSymbol} />
+        <QuoteTable
+          title="台股"
+          badge="TW"
+          trackedSymbols={twTracked}
+          quotes={twQuotes}
+          referenceList={TW_REFERENCE}
+          selectedSymbol={selectedSymbol}
+          onSelect={setSelectedSymbol}
+          onAdd={(entry) => handleAdd('TW', entry)}
+          onRemove={(code) => handleRemove('TW', code)}
+        />
+        <QuoteTable
+          title="美股"
+          badge="US"
+          trackedSymbols={usTracked}
+          quotes={usQuotes}
+          referenceList={US_REFERENCE}
+          selectedSymbol={selectedSymbol}
+          onSelect={setSelectedSymbol}
+          onAdd={(entry) => handleAdd('US', entry)}
+          onRemove={(code) => handleRemove('US', code)}
+        />
       </div>
 
       <div className="grid">

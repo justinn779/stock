@@ -1,4 +1,4 @@
-import type { QuoteSummary, Recommendation } from './types';
+import type { QuoteSummary, Recommendation, TrackedSymbol } from './types';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
 
@@ -28,4 +28,34 @@ export function runIngestion(): Promise<unknown> {
 
 export function runSignals(): Promise<Recommendation[]> {
   return getJson('/api/signals/run');
+}
+
+export function fetchSymbols(): Promise<TrackedSymbol[]> {
+  return getJson('/api/symbols');
+}
+
+export async function addSymbol(entry: {
+  code: string;
+  market: 'TW' | 'US';
+  nameZh?: string | null;
+  nameEn?: string | null;
+}): Promise<TrackedSymbol> {
+  const res = await fetch(`${BASE_URL}/api/symbols`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entry),
+  });
+  if (!res.ok) {
+    throw new Error(res.status === 409 ? `${entry.code} 已經在追蹤清單中` : `新增失敗：HTTP ${res.status}`);
+  }
+  return res.json() as Promise<TrackedSymbol>;
+}
+
+export async function removeSymbol(market: 'TW' | 'US', code: string): Promise<void> {
+  const res = await fetch(`${BASE_URL}/api/symbols/${market}/${encodeURIComponent(code)}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) {
+    throw new Error(`移除失敗：HTTP ${res.status}`);
+  }
 }

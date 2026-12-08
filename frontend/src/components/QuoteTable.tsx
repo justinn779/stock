@@ -23,7 +23,21 @@ export function QuoteTable({ title, badge, quotes, selectedSymbol, onSelect }: P
               className={q.symbol === selectedSymbol ? 'selected' : ''}
               onClick={() => onSelect(q.symbol)}
             >
-              <td className="symbol-cell">{q.symbol}</td>
+              <td className="symbol-cell">
+                {q.market === 'TW' ? (
+                  <>
+                    <div className="symbol-main">{q.symbol}</div>
+                    {q.nameZh && <div className="symbol-sub">{q.nameZh}</div>}
+                  </>
+                ) : (
+                  <>
+                    <div className="symbol-main">{q.nameZh ?? q.symbol}</div>
+                    <div className="symbol-sub">
+                      {[q.nameEn, q.symbol].filter(Boolean).join(' · ')}
+                    </div>
+                  </>
+                )}
+              </td>
               <td className="price-cell">{q.price.toFixed(2)}</td>
               <td className="quality-cell">
                 <span

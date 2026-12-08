@@ -137,6 +137,7 @@ button:disabled {
   text-align: left;
   padding: 7px 8px;
   border-bottom: 1px solid #262c40;
+  vertical-align: middle;
 }
 
 .quote-table tbody tr {
@@ -152,7 +153,16 @@ button:disabled {
 }
 
 .symbol-cell {
+  line-height: 1.35;
+}
+
+.symbol-main {
   font-weight: 600;
+}
+
+.symbol-sub {
+  font-size: 11px;
+  color: #6c7693;
 }
 
 .price-cell {

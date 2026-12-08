@@ -1,6 +1,8 @@
 export interface QuoteSummary {
   symbol: string;
   market: 'TW' | 'US';
+  nameZh: string | null;
+  nameEn: string | null;
   price: number;
   confidence: number;
   sourceCount: number;

@@ -1,5 +1,6 @@
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { QuoteSummary } from '../types';
+import { TrendIcon } from './Icons';
 
 interface Props {
   symbol: string | null;
@@ -14,9 +15,12 @@ export function PriceChart({ symbol, history }: Props) {
 
   return (
     <div className="panel">
-      <h2>{symbol ? `${symbol} 價格走勢` : '價格走勢'}</h2>
+      <h2>
+        <TrendIcon size={15} />
+        {symbol ?? '走勢'}
+      </h2>
       {data.length === 0 ? (
-        <p className="empty">選擇一個標的查看歷史走勢</p>
+        <p className="empty">點選標的查看走勢</p>
       ) : (
         <ResponsiveContainer width="100%" height={240}>
           <LineChart data={data}>

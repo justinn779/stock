@@ -2,25 +2,20 @@ import type { QuoteSummary } from '../types';
 
 interface Props {
   title: string;
+  badge: string;
   quotes: QuoteSummary[];
   selectedSymbol: string | null;
   onSelect: (symbol: string) => void;
 }
 
-export function QuoteTable({ title, quotes, selectedSymbol, onSelect }: Props) {
+export function QuoteTable({ title, badge, quotes, selectedSymbol, onSelect }: Props) {
   return (
     <div className="panel">
-      <h2>{title}</h2>
+      <h2>
+        <span className="market-badge">{badge}</span>
+        {title}
+      </h2>
       <table className="quote-table">
-        <thead>
-          <tr>
-            <th>標的</th>
-            <th>共識價格</th>
-            <th>信心分數</th>
-            <th>來源數</th>
-            <th>最大價差</th>
-          </tr>
-        </thead>
         <tbody>
           {quotes.map((q) => (
             <tr
@@ -28,16 +23,19 @@ export function QuoteTable({ title, quotes, selectedSymbol, onSelect }: Props) {
               className={q.symbol === selectedSymbol ? 'selected' : ''}
               onClick={() => onSelect(q.symbol)}
             >
-              <td>{q.symbol}</td>
-              <td>{q.price.toFixed(2)}</td>
-              <td className={confidenceClass(q.confidence)}>{(q.confidence * 100).toFixed(1)}%</td>
-              <td>{q.sourceCount}</td>
-              <td>{q.maxDeviationPct.toFixed(2)}%</td>
+              <td className="symbol-cell">{q.symbol}</td>
+              <td className="price-cell">{q.price.toFixed(2)}</td>
+              <td className="quality-cell">
+                <span
+                  className={`quality-dot ${confidenceClass(q.confidence)}`}
+                  title={`信心 ${(q.confidence * 100).toFixed(0)}% · 來源 ${q.sourceCount} 個 · 價差 ${q.maxDeviationPct.toFixed(2)}%`}
+                />
+              </td>
             </tr>
           ))}
           {quotes.length === 0 && (
             <tr>
-              <td colSpan={5} className="empty">尚無資料，請先按「更新報價」</td>
+              <td colSpan={3} className="empty">尚無資料</td>
             </tr>
           )}
         </tbody>

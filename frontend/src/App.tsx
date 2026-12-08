@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import './App.css';
 import { fetchQuoteHistory, fetchQuotes, fetchRecommendations, runIngestion, runSignals } from './api';
+import { AlertIcon, ClockIcon, RefreshIcon } from './components/Icons';
 import { PriceChart } from './components/PriceChart';
 import { QuoteTable } from './components/QuoteTable';
 import { RecommendationCard } from './components/RecommendationCard';
@@ -63,29 +64,38 @@ function App() {
   const twQuotes = quotes.filter((q) => q.market === 'TW');
   const usQuotes = quotes.filter((q) => q.market === 'US');
   const selectedRecommendation = recommendations.find((r) => r.symbol === selectedSymbol) ?? null;
+  const selectedQuote = quotes.find((q) => q.symbol === selectedSymbol) ?? null;
 
   return (
     <div className="dashboard">
       <header className="dashboard-header">
-        <h1>台美股洗價 &amp; 投資建議儀表板</h1>
+        <h1>台美股儀表板</h1>
         <div className="header-actions">
-          {lastUpdated && <span className="timestamp">最後更新：{lastUpdated.toLocaleTimeString('zh-TW')}</span>}
-          <button type="button" onClick={handleRunAll} disabled={busy}>
-            {busy ? '執行中...' : '抓取報價 + 重新計算建議'}
+          {lastUpdated && (
+            <span className="timestamp">
+              <ClockIcon /> {lastUpdated.toLocaleTimeString('zh-TW')}
+            </span>
+          )}
+          <button type="button" className="icon-button" onClick={handleRunAll} disabled={busy} title="抓取報價並重新計算建議">
+            <RefreshIcon size={18} className={busy ? 'spin' : ''} />
           </button>
         </div>
       </header>
 
-      {error && <div className="error-banner">{error}</div>}
+      {error && (
+        <div className="error-banner">
+          <AlertIcon size={15} /> {error}
+        </div>
+      )}
 
       <div className="grid">
-        <QuoteTable title="台股" quotes={twQuotes} selectedSymbol={selectedSymbol} onSelect={setSelectedSymbol} />
-        <QuoteTable title="美股" quotes={usQuotes} selectedSymbol={selectedSymbol} onSelect={setSelectedSymbol} />
+        <QuoteTable title="台股" badge="TW" quotes={twQuotes} selectedSymbol={selectedSymbol} onSelect={setSelectedSymbol} />
+        <QuoteTable title="美股" badge="US" quotes={usQuotes} selectedSymbol={selectedSymbol} onSelect={setSelectedSymbol} />
       </div>
 
       <div className="grid">
         <PriceChart symbol={selectedSymbol} history={history} />
-        <RecommendationCard recommendation={selectedRecommendation} />
+        <RecommendationCard recommendation={selectedRecommendation} quote={selectedQuote} />
       </div>
     </div>
   );

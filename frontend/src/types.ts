@@ -56,3 +56,15 @@ export interface ChipMetric {
   shortBalance: number | null;
   shortBalanceChange: number | null;
 }
+
+export interface FundamentalMetric {
+  code: string;
+  asOfDate: string;
+  peRatio: number | null;
+  dividendYield: number | null;
+  pbRatio: number | null;
+  revenueYearMonth: string | null;
+  monthlyRevenue: number | null;
+  revenueMomPct: number | null;
+  revenueYoyPct: number | null;
+}

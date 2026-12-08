@@ -422,10 +422,6 @@ button:disabled {
   font-size: 12px;
 }
 
-.chip-panel {
-  grid-column: 1 / -1;
-}
-
 .chip-date {
   margin-left: auto;
   font-size: 11px;
@@ -435,7 +431,7 @@ button:disabled {
 
 .chip-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 10px;
 }
 

@@ -1,4 +1,4 @@
-import type { ChipMetric, QuoteSummary, Recommendation, TrackedSymbol } from './types';
+import type { ChipMetric, FundamentalMetric, QuoteSummary, Recommendation, TrackedSymbol } from './types';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
 
@@ -66,4 +66,12 @@ export function fetchChipHistory(code: string): Promise<ChipMetric[]> {
 
 export function runChipIngestion(): Promise<ChipMetric[]> {
   return getJson('/api/chip/run');
+}
+
+export function fetchFundamentalHistory(code: string): Promise<FundamentalMetric[]> {
+  return getJson(`/api/fundamental/${encodeURIComponent(code)}/history`);
+}
+
+export function runFundamentalIngestion(): Promise<FundamentalMetric[]> {
+  return getJson('/api/fundamental/run');
 }

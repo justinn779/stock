@@ -3,23 +3,33 @@ import './App.css';
 import {
   addSymbol,
   fetchChipHistory,
+  fetchFundamentalHistory,
   fetchQuoteHistory,
   fetchQuotes,
   fetchRecommendations,
   fetchSymbols,
   removeSymbol,
   runChipIngestion,
+  runFundamentalIngestion,
   runIngestion,
   runSignals,
 } from './api';
 import { AlertIcon, ClockIcon, RefreshIcon } from './components/Icons';
 import { ChipPanel } from './components/ChipPanel';
+import { FundamentalPanel } from './components/FundamentalPanel';
 import { PriceChart } from './components/PriceChart';
 import { QuoteTable } from './components/QuoteTable';
 import { RecommendationCard } from './components/RecommendationCard';
 import twSymbolsData from './data/twSymbols.json';
 import usSymbolsData from './data/usSymbols.json';
-import type { ChipMetric, QuoteSummary, Recommendation, SymbolRef, TrackedSymbol } from './types';
+import type {
+  ChipMetric,
+  FundamentalMetric,
+  QuoteSummary,
+  Recommendation,
+  SymbolRef,
+  TrackedSymbol,
+} from './types';
 
 const TW_REFERENCE: SymbolRef[] = twSymbolsData;
 const US_REFERENCE: SymbolRef[] = usSymbolsData;
@@ -31,6 +41,7 @@ function App() {
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
   const [history, setHistory] = useState<QuoteSummary[]>([]);
   const [chipHistory, setChipHistory] = useState<ChipMetric[]>([]);
+  const [fundamentalHistory, setFundamentalHistory] = useState<FundamentalMetric[]>([]);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,10 +84,14 @@ function App() {
   useEffect(() => {
     if (!selectedSymbol || selectedMarket !== 'TW') {
       setChipHistory([]);
+      setFundamentalHistory([]);
       return;
     }
     fetchChipHistory(selectedSymbol)
       .then(setChipHistory)
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    fetchFundamentalHistory(selectedSymbol)
+      .then(setFundamentalHistory)
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
   }, [selectedSymbol, selectedMarket]);
 
@@ -87,11 +102,13 @@ function App() {
       await runIngestion();
       await runSignals();
       await runChipIngestion();
+      await runFundamentalIngestion();
       await refresh();
       if (selectedSymbol) {
         setHistory(await fetchQuoteHistory(selectedSymbol));
         if (selectedMarket === 'TW') {
           setChipHistory(await fetchChipHistory(selectedSymbol));
+          setFundamentalHistory(await fetchFundamentalHistory(selectedSymbol));
         }
       }
     } catch (e) {
@@ -191,6 +208,7 @@ function App() {
 
       <div className="grid">
         <ChipPanel symbol={selectedSymbol} market={selectedMarket} history={chipHistory} />
+        <FundamentalPanel symbol={selectedSymbol} market={selectedMarket} history={fundamentalHistory} />
       </div>
     </div>
   );

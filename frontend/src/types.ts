@@ -1,0 +1,30 @@
+export interface QuoteSummary {
+  symbol: string;
+  market: 'TW' | 'US';
+  price: number;
+  confidence: number;
+  sourceCount: number;
+  maxDeviationPct: number;
+  ts: string;
+}
+
+export interface SignalLayer {
+  strategy: string;
+  signalType: string;
+  score: number;
+  rationale: string;
+}
+
+export interface RationaleDetail {
+  combinedScore: number;
+  layers: SignalLayer[];
+}
+
+export interface Recommendation {
+  id: number;
+  symbol: string;
+  action: 'BUY' | 'SELL' | 'HOLD';
+  confidence: number;
+  rationaleJson: string;
+  ts: string;
+}

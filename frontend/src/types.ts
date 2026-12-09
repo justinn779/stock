@@ -57,6 +57,15 @@ export interface ChipMetric {
   shortBalanceChange: number | null;
 }
 
+export interface MacroIndicator {
+  yearMonth: string;
+  leadingIndex: number | null;
+  coincidentIndex: number | null;
+  laggingIndex: number | null;
+  signalScore: number | null;
+  signalLight: string | null;
+}
+
 export interface FundamentalMetric {
   code: string;
   asOfDate: string;

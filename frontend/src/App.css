@@ -480,3 +480,53 @@ button:disabled {
 .chip-value-na {
   color: #6c7693;
 }
+
+.macro-panel {
+  margin-bottom: 16px;
+}
+
+.macro-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 800px) {
+  .macro-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.macro-light-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #11162280;
+  border: 1px solid #262c40;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.macro-light-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.macro-light-label {
+  font-size: 11px;
+  color: #6c7693;
+}
+
+.macro-light-value {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.macro-grid .chip-row-item {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}

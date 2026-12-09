@@ -4,6 +4,7 @@ import {
   addSymbol,
   fetchChipHistory,
   fetchFundamentalHistory,
+  fetchMacroHistory,
   fetchQuoteHistory,
   fetchQuotes,
   fetchRecommendations,
@@ -12,11 +13,13 @@ import {
   runChipIngestion,
   runFundamentalIngestion,
   runIngestion,
+  runMacroIngestion,
   runSignals,
 } from './api';
 import { AlertIcon, ClockIcon, RefreshIcon } from './components/Icons';
 import { ChipPanel } from './components/ChipPanel';
 import { FundamentalPanel } from './components/FundamentalPanel';
+import { MacroPanel } from './components/MacroPanel';
 import { PriceChart } from './components/PriceChart';
 import { QuoteTable } from './components/QuoteTable';
 import { RecommendationCard } from './components/RecommendationCard';
@@ -25,6 +28,7 @@ import usSymbolsData from './data/usSymbols.json';
 import type {
   ChipMetric,
   FundamentalMetric,
+  MacroIndicator,
   QuoteSummary,
   Recommendation,
   SymbolRef,
@@ -42,6 +46,7 @@ function App() {
   const [history, setHistory] = useState<QuoteSummary[]>([]);
   const [chipHistory, setChipHistory] = useState<ChipMetric[]>([]);
   const [fundamentalHistory, setFundamentalHistory] = useState<FundamentalMetric[]>([]);
+  const [macroHistory, setMacroHistory] = useState<MacroIndicator[]>([]);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,14 +54,16 @@ function App() {
   const refresh = useCallback(async () => {
     try {
       setError(null);
-      const [quoteList, recoList, symbolList] = await Promise.all([
+      const [quoteList, recoList, symbolList, macroList] = await Promise.all([
         fetchQuotes(),
         fetchRecommendations(),
         fetchSymbols(),
+        fetchMacroHistory(),
       ]);
       setQuotes(quoteList);
       setRecommendations(recoList);
       setTrackedSymbols(symbolList);
+      setMacroHistory(macroList);
       setLastUpdated(new Date());
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -103,6 +110,7 @@ function App() {
       await runSignals();
       await runChipIngestion();
       await runFundamentalIngestion();
+      await runMacroIngestion();
       await refresh();
       if (selectedSymbol) {
         setHistory(await fetchQuoteHistory(selectedSymbol));
@@ -175,6 +183,8 @@ function App() {
           <AlertIcon size={15} /> {error}
         </div>
       )}
+
+      <MacroPanel history={macroHistory} />
 
       <div className="grid">
         <QuoteTable

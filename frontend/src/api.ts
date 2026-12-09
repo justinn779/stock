@@ -14,9 +14,24 @@ import type {
 } from './types';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
+// 後端某些抓取資料的 /run 端點會依序呼叫多個外部來源，正常情況下可能要數十秒；
+// 但曾經發生過後端某個外部來源沒設逾時、整個請求卡住不回應，前端的 fetch 又沒有逾時，
+// 導致畫面的「重新整理」轉圈圈轉到天荒地老。這裡統一加上一個寬鬆但有界的逾時，避免再次發生。
+const REQUEST_TIMEOUT_MS = 120_000;
+
+async function fetchWithTimeout(input: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'TimeoutError') {
+      throw new Error(`請求逾時（超過 ${REQUEST_TIMEOUT_MS / 1000} 秒無回應）：${input}`);
+    }
+    throw e;
+  }
+}
 
 async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`);
+  const res = await fetchWithTimeout(`${BASE_URL}${path}`);
   if (!res.ok) {
     throw new Error(`${path} 失敗：HTTP ${res.status}`);
   }
@@ -53,7 +68,7 @@ export async function addSymbol(entry: {
   nameZh?: string | null;
   nameEn?: string | null;
 }): Promise<TrackedSymbol> {
-  const res = await fetch(`${BASE_URL}/api/symbols`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/symbols`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(entry),
@@ -65,7 +80,7 @@ export async function addSymbol(entry: {
 }
 
 export async function removeSymbol(market: 'TW' | 'US', code: string): Promise<void> {
-  const res = await fetch(`${BASE_URL}/api/symbols/${market}/${encodeURIComponent(code)}`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/symbols/${market}/${encodeURIComponent(code)}`, {
     method: 'DELETE',
   });
   if (!res.ok) {

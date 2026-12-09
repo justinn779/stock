@@ -80,24 +80,27 @@ function App() {
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    try {
-      setError(null);
-      const [quoteList, recoList, symbolList, macroList, usMacroList] = await Promise.all([
-        fetchQuotes(),
-        fetchRecommendations(),
-        fetchSymbols(),
-        fetchMacroHistory(),
-        fetchUsMacroHistory(),
-      ]);
-      setQuotes(quoteList);
-      setRecommendations(recoList);
-      setTrackedSymbols(symbolList);
-      setMacroHistory(macroList);
-      setUsMacroHistory(usMacroList);
-      setLastUpdated(new Date());
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
+    const [quoteRes, recoRes, symbolRes, macroRes, usMacroRes] = await Promise.allSettled([
+      fetchQuotes(),
+      fetchRecommendations(),
+      fetchSymbols(),
+      fetchMacroHistory(),
+      fetchUsMacroHistory(),
+    ]);
+    const errors: string[] = [];
+    const describe = (e: unknown) => (e instanceof Error ? e.message : String(e));
+    if (quoteRes.status === 'fulfilled') setQuotes(quoteRes.value);
+    else errors.push(describe(quoteRes.reason));
+    if (recoRes.status === 'fulfilled') setRecommendations(recoRes.value);
+    else errors.push(describe(recoRes.reason));
+    if (symbolRes.status === 'fulfilled') setTrackedSymbols(symbolRes.value);
+    else errors.push(describe(symbolRes.reason));
+    if (macroRes.status === 'fulfilled') setMacroHistory(macroRes.value);
+    else errors.push(describe(macroRes.reason));
+    if (usMacroRes.status === 'fulfilled') setUsMacroHistory(usMacroRes.value);
+    else errors.push(describe(usMacroRes.reason));
+    setError(errors.length > 0 ? errors.join('；') : null);
+    setLastUpdated(new Date());
   }, []);
 
   useEffect(() => {

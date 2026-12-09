@@ -66,6 +66,26 @@ export interface MacroIndicator {
   signalLight: string | null;
 }
 
+export interface PriceHistoryBar {
+  code: string;
+  tradeDate: string;
+  open: number | null;
+  high: number | null;
+  low: number | null;
+  close: number | null;
+  volume: number | null;
+  ma5: number | null;
+  ma10: number | null;
+  ma20: number | null;
+  rsi14: number | null;
+  macd: number | null;
+  macdSignal: number | null;
+  macdHist: number | null;
+  bbUpper: number | null;
+  bbMiddle: number | null;
+  bbLower: number | null;
+}
+
 export interface FundamentalMetric {
   code: string;
   asOfDate: string;

@@ -1,4 +1,12 @@
-import type { ChipMetric, FundamentalMetric, MacroIndicator, QuoteSummary, Recommendation, TrackedSymbol } from './types';
+import type {
+  ChipMetric,
+  FundamentalMetric,
+  MacroIndicator,
+  PriceHistoryBar,
+  QuoteSummary,
+  Recommendation,
+  TrackedSymbol,
+} from './types';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
 
@@ -82,4 +90,12 @@ export function fetchMacroHistory(): Promise<MacroIndicator[]> {
 
 export function runMacroIngestion(): Promise<MacroIndicator[]> {
   return getJson('/api/macro/run');
+}
+
+export function fetchPriceHistory(code: string): Promise<PriceHistoryBar[]> {
+  return getJson(`/api/price/${encodeURIComponent(code)}/history`);
+}
+
+export function runPriceIngestion(): Promise<PriceHistoryBar[]> {
+  return getJson('/api/price/run');
 }

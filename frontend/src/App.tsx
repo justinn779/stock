@@ -5,6 +5,7 @@ import {
   fetchChipHistory,
   fetchFundamentalHistory,
   fetchMacroHistory,
+  fetchPriceHistory,
   fetchQuoteHistory,
   fetchQuotes,
   fetchRecommendations,
@@ -14,6 +15,7 @@ import {
   runFundamentalIngestion,
   runIngestion,
   runMacroIngestion,
+  runPriceIngestion,
   runSignals,
 } from './api';
 import { AlertIcon, ClockIcon, RefreshIcon } from './components/Icons';
@@ -29,6 +31,7 @@ import type {
   ChipMetric,
   FundamentalMetric,
   MacroIndicator,
+  PriceHistoryBar,
   QuoteSummary,
   Recommendation,
   SymbolRef,
@@ -47,6 +50,7 @@ function App() {
   const [chipHistory, setChipHistory] = useState<ChipMetric[]>([]);
   const [fundamentalHistory, setFundamentalHistory] = useState<FundamentalMetric[]>([]);
   const [macroHistory, setMacroHistory] = useState<MacroIndicator[]>([]);
+  const [priceHistory, setPriceHistory] = useState<PriceHistoryBar[]>([]);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -92,6 +96,7 @@ function App() {
     if (!selectedSymbol || selectedMarket !== 'TW') {
       setChipHistory([]);
       setFundamentalHistory([]);
+      setPriceHistory([]);
       return;
     }
     fetchChipHistory(selectedSymbol)
@@ -99,6 +104,9 @@ function App() {
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
     fetchFundamentalHistory(selectedSymbol)
       .then(setFundamentalHistory)
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    fetchPriceHistory(selectedSymbol)
+      .then(setPriceHistory)
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
   }, [selectedSymbol, selectedMarket]);
 
@@ -111,12 +119,14 @@ function App() {
       await runChipIngestion();
       await runFundamentalIngestion();
       await runMacroIngestion();
+      await runPriceIngestion();
       await refresh();
       if (selectedSymbol) {
         setHistory(await fetchQuoteHistory(selectedSymbol));
         if (selectedMarket === 'TW') {
           setChipHistory(await fetchChipHistory(selectedSymbol));
           setFundamentalHistory(await fetchFundamentalHistory(selectedSymbol));
+          setPriceHistory(await fetchPriceHistory(selectedSymbol));
         }
       }
     } catch (e) {
@@ -212,7 +222,7 @@ function App() {
       </div>
 
       <div className="grid">
-        <PriceChart symbol={selectedSymbol} history={history} />
+        <PriceChart symbol={selectedSymbol} history={history} priceHistory={priceHistory} />
         <RecommendationCard recommendation={selectedRecommendation} quote={selectedQuote} />
       </div>
 

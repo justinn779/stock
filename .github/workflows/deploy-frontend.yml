@@ -1,11 +1,11 @@
 name: Deploy frontend to GitHub Pages
 
+# 2026-12 起改成「打版本標籤才上線」（Agent Teams 的 G5 關卡）：
+# 合併到 main 不會自動部署，只有推送 v* 標籤才會觸發。
 on:
   push:
-    branches: [main]
-    paths:
-      - 'frontend/**'
-      - '.github/workflows/deploy-frontend.yml'
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:

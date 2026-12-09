@@ -1,0 +1,3 @@
+# Agent Teams 團隊專用機密與本機狀態（不進版控）
+.claude/scripts/team-secrets.ps1
+.claude/usage-state.json

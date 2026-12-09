@@ -62,12 +62,12 @@ export function UsMacroPanel({ history }: Props) {
       </h2>
       <div className="macro-grid">
         <div className="chip-row-item">
-          <span className="chip-label">領先指標（OECD CLI）</span>
+          <span className="chip-label">領先指標（公債利差）</span>
           <span className="chip-value chip-value-flat">{latest.leadingIndex?.toFixed(2) ?? '—'}</span>
           <DeltaValue value={delta('leadingIndex')} />
         </div>
         <div className="chip-row-item">
-          <span className="chip-label">同時指標（Philly Fed）</span>
+          <span className="chip-label">同時指標（工業生產）</span>
           <span className="chip-value chip-value-flat">{latest.coincidentIndex?.toFixed(2) ?? '—'}</span>
           <DeltaValue value={delta('coincidentIndex')} />
         </div>

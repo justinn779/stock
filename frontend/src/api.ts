@@ -7,6 +7,9 @@ import type {
   QuoteSummary,
   Recommendation,
   TrackedSymbol,
+  UsChipMetric,
+  UsFundamentalMetric,
+  UsMacroIndicator,
 } from './types';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
@@ -103,4 +106,32 @@ export function runPriceIngestion(): Promise<PriceHistoryBar[]> {
 
 export function fetchBacktest(code: string): Promise<BacktestResult> {
   return getJson(`/api/backtest/${encodeURIComponent(code)}`);
+}
+
+export function runUsPriceIngestion(): Promise<PriceHistoryBar[]> {
+  return getJson('/api/price/us/run');
+}
+
+export function fetchUsMacroHistory(): Promise<UsMacroIndicator[]> {
+  return getJson('/api/macro/us/history');
+}
+
+export function runUsMacroIngestion(): Promise<UsMacroIndicator[]> {
+  return getJson('/api/macro/us/run');
+}
+
+export function fetchUsFundamentalHistory(code: string): Promise<UsFundamentalMetric[]> {
+  return getJson(`/api/us-fundamental/${encodeURIComponent(code)}/history`);
+}
+
+export function runUsFundamentalIngestion(): Promise<UsFundamentalMetric[]> {
+  return getJson('/api/us-fundamental/run');
+}
+
+export function fetchUsChipHistory(code: string): Promise<UsChipMetric[]> {
+  return getJson(`/api/us-chip/${encodeURIComponent(code)}/history`);
+}
+
+export function runUsChipIngestion(): Promise<UsChipMetric[]> {
+  return getJson('/api/us-chip/run');
 }

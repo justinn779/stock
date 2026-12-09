@@ -33,11 +33,11 @@ export function BacktestPanel({ symbol, market, result }: Props) {
     );
   }
 
-  if (market !== 'TW') {
+  if (!market) {
     return (
       <div className="panel chip-panel backtest-panel">
         <h2>回測（MA5/MA20 交叉策略）</h2>
-        <p className="empty">美股回測尚未支援</p>
+        <p className="empty">點選一個標的</p>
       </div>
     );
   }

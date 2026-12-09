@@ -117,3 +117,32 @@ export interface FundamentalMetric {
   revenueMomPct: number | null;
   revenueYoyPct: number | null;
 }
+
+export interface UsMacroIndicator {
+  yearMonth: string;
+  leadingIndex: number | null;
+  coincidentIndex: number | null;
+  unemploymentRate: number | null;
+}
+
+export interface UsFundamentalMetric {
+  code: string;
+  asOfDate: string;
+  peRatio: number | null;
+  epsTtm: number | null;
+  revenuePeriod: string | null;
+  quarterlyRevenue: number | null;
+  revenueQoqPct: number | null;
+  revenueYoyPct: number | null;
+}
+
+export interface UsChipMetric {
+  code: string;
+  asOfDate: string;
+  windowDays: number;
+  insiderBuyShares: number | null;
+  insiderSellShares: number | null;
+  insiderNetShares: number | null;
+  insiderBuyCount: number | null;
+  insiderSellCount: number | null;
+}

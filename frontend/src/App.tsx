@@ -11,6 +11,9 @@ import {
   fetchQuotes,
   fetchRecommendations,
   fetchSymbols,
+  fetchUsChipHistory,
+  fetchUsFundamentalHistory,
+  fetchUsMacroHistory,
   removeSymbol,
   runChipIngestion,
   runFundamentalIngestion,
@@ -18,6 +21,10 @@ import {
   runMacroIngestion,
   runPriceIngestion,
   runSignals,
+  runUsChipIngestion,
+  runUsFundamentalIngestion,
+  runUsMacroIngestion,
+  runUsPriceIngestion,
 } from './api';
 import { AlertIcon, ClockIcon, RefreshIcon } from './components/Icons';
 import { BacktestPanel } from './components/BacktestPanel';
@@ -27,6 +34,9 @@ import { MacroPanel } from './components/MacroPanel';
 import { PriceChart } from './components/PriceChart';
 import { QuoteTable } from './components/QuoteTable';
 import { RecommendationCard } from './components/RecommendationCard';
+import { UsChipPanel } from './components/UsChipPanel';
+import { UsFundamentalPanel } from './components/UsFundamentalPanel';
+import { UsMacroPanel } from './components/UsMacroPanel';
 import twSymbolsData from './data/twSymbols.json';
 import usSymbolsData from './data/usSymbols.json';
 import type {
@@ -39,6 +49,9 @@ import type {
   Recommendation,
   SymbolRef,
   TrackedSymbol,
+  UsChipMetric,
+  UsFundamentalMetric,
+  UsMacroIndicator,
 } from './types';
 
 const TW_REFERENCE: SymbolRef[] = twSymbolsData;
@@ -53,6 +66,9 @@ function App() {
   const [chipHistory, setChipHistory] = useState<ChipMetric[]>([]);
   const [fundamentalHistory, setFundamentalHistory] = useState<FundamentalMetric[]>([]);
   const [macroHistory, setMacroHistory] = useState<MacroIndicator[]>([]);
+  const [usMacroHistory, setUsMacroHistory] = useState<UsMacroIndicator[]>([]);
+  const [usChipHistory, setUsChipHistory] = useState<UsChipMetric[]>([]);
+  const [usFundamentalHistory, setUsFundamentalHistory] = useState<UsFundamentalMetric[]>([]);
   const [priceHistory, setPriceHistory] = useState<PriceHistoryBar[]>([]);
   const [backtestResult, setBacktestResult] = useState<BacktestResult | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
@@ -62,16 +78,18 @@ function App() {
   const refresh = useCallback(async () => {
     try {
       setError(null);
-      const [quoteList, recoList, symbolList, macroList] = await Promise.all([
+      const [quoteList, recoList, symbolList, macroList, usMacroList] = await Promise.all([
         fetchQuotes(),
         fetchRecommendations(),
         fetchSymbols(),
         fetchMacroHistory(),
+        fetchUsMacroHistory(),
       ]);
       setQuotes(quoteList);
       setRecommendations(recoList);
       setTrackedSymbols(symbolList);
       setMacroHistory(macroList);
+      setUsMacroHistory(usMacroList);
       setLastUpdated(new Date());
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -97,25 +115,40 @@ function App() {
   const selectedMarket = trackedSymbols.find((s) => s.code === selectedSymbol)?.market ?? null;
 
   useEffect(() => {
-    if (!selectedSymbol || selectedMarket !== 'TW') {
+    if (!selectedSymbol || !selectedMarket) {
       setChipHistory([]);
       setFundamentalHistory([]);
+      setUsChipHistory([]);
+      setUsFundamentalHistory([]);
       setPriceHistory([]);
       setBacktestResult(null);
       return;
     }
-    fetchChipHistory(selectedSymbol)
-      .then(setChipHistory)
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
-    fetchFundamentalHistory(selectedSymbol)
-      .then(setFundamentalHistory)
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
     fetchPriceHistory(selectedSymbol)
       .then(setPriceHistory)
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
     fetchBacktest(selectedSymbol)
       .then(setBacktestResult)
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    if (selectedMarket === 'TW') {
+      setUsChipHistory([]);
+      setUsFundamentalHistory([]);
+      fetchChipHistory(selectedSymbol)
+        .then(setChipHistory)
+        .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+      fetchFundamentalHistory(selectedSymbol)
+        .then(setFundamentalHistory)
+        .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    } else {
+      setChipHistory([]);
+      setFundamentalHistory([]);
+      fetchUsChipHistory(selectedSymbol)
+        .then(setUsChipHistory)
+        .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+      fetchUsFundamentalHistory(selectedSymbol)
+        .then(setUsFundamentalHistory)
+        .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    }
   }, [selectedSymbol, selectedMarket]);
 
   const handleRunAll = useCallback(async () => {
@@ -128,14 +161,21 @@ function App() {
       await runFundamentalIngestion();
       await runMacroIngestion();
       await runPriceIngestion();
+      await runUsPriceIngestion();
+      await runUsMacroIngestion();
+      await runUsFundamentalIngestion();
+      await runUsChipIngestion();
       await refresh();
       if (selectedSymbol) {
         setHistory(await fetchQuoteHistory(selectedSymbol));
+        setPriceHistory(await fetchPriceHistory(selectedSymbol));
+        setBacktestResult(await fetchBacktest(selectedSymbol));
         if (selectedMarket === 'TW') {
           setChipHistory(await fetchChipHistory(selectedSymbol));
           setFundamentalHistory(await fetchFundamentalHistory(selectedSymbol));
-          setPriceHistory(await fetchPriceHistory(selectedSymbol));
-          setBacktestResult(await fetchBacktest(selectedSymbol));
+        } else if (selectedMarket === 'US') {
+          setUsChipHistory(await fetchUsChipHistory(selectedSymbol));
+          setUsFundamentalHistory(await fetchUsFundamentalHistory(selectedSymbol));
         }
       }
     } catch (e) {
@@ -203,7 +243,10 @@ function App() {
         </div>
       )}
 
-      <MacroPanel history={macroHistory} />
+      <div className="grid">
+        <MacroPanel history={macroHistory} />
+        <UsMacroPanel history={usMacroHistory} />
+      </div>
 
       <div className="grid">
         <QuoteTable
@@ -236,8 +279,17 @@ function App() {
       </div>
 
       <div className="grid">
-        <ChipPanel symbol={selectedSymbol} market={selectedMarket} history={chipHistory} />
-        <FundamentalPanel symbol={selectedSymbol} market={selectedMarket} history={fundamentalHistory} />
+        {selectedMarket === 'US' ? (
+          <>
+            <UsChipPanel symbol={selectedSymbol} market={selectedMarket} history={usChipHistory} />
+            <UsFundamentalPanel symbol={selectedSymbol} market={selectedMarket} history={usFundamentalHistory} />
+          </>
+        ) : (
+          <>
+            <ChipPanel symbol={selectedSymbol} market={selectedMarket} history={chipHistory} />
+            <FundamentalPanel symbol={selectedSymbol} market={selectedMarket} history={fundamentalHistory} />
+          </>
+        )}
       </div>
 
       <div className="grid">

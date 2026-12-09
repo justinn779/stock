@@ -53,7 +53,7 @@ export function FundamentalPanel({ symbol, market, history }: Props) {
     return (
       <div className="panel chip-panel">
         <h2>基本面</h2>
-        <p className="empty">美股基本面尚未支援</p>
+        <p className="empty">美股請看基本面面板</p>
       </div>
     );
   }

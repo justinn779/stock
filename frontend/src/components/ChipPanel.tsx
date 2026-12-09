@@ -52,7 +52,7 @@ export function ChipPanel({ symbol, market, history }: Props) {
     return (
       <div className="panel chip-panel">
         <h2>籌碼面</h2>
-        <p className="empty">美股籌碼面尚未支援</p>
+        <p className="empty">美股請看籌碼面（內部人申報）面板</p>
       </div>
     );
   }

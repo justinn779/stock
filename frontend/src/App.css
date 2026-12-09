@@ -530,3 +530,32 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
 }
+
+.backtest-panel {
+  grid-column: 1 / -1;
+}
+
+.backtest-trades {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 14px;
+  font-size: 12px;
+}
+
+.backtest-trades th {
+  text-align: left;
+  color: #6c7693;
+  font-weight: 500;
+  padding: 6px 8px;
+  border-bottom: 1px solid #262c40;
+}
+
+.backtest-trades td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #1c2232;
+  font-variant-numeric: tabular-nums;
+}
+
+.backtest-trades tbody tr:hover {
+  background: #11162280;
+}

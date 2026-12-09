@@ -86,6 +86,26 @@ export interface PriceHistoryBar {
   bbLower: number | null;
 }
 
+export interface BacktestTrade {
+  entryDate: string;
+  entryPrice: number;
+  exitDate: string;
+  exitPrice: number;
+  returnPct: number;
+}
+
+export interface BacktestResult {
+  code: string;
+  strategyName: string;
+  barCount: number;
+  totalReturnPct: number;
+  buyHoldReturnPct: number;
+  winRatePct: number;
+  maxDrawdownPct: number;
+  tradeCount: number;
+  trades: BacktestTrade[];
+}
+
 export interface FundamentalMetric {
   code: string;
   asOfDate: string;

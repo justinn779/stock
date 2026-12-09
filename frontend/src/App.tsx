@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import './App.css';
 import {
   addSymbol,
+  fetchBacktest,
   fetchChipHistory,
   fetchFundamentalHistory,
   fetchMacroHistory,
@@ -19,6 +20,7 @@ import {
   runSignals,
 } from './api';
 import { AlertIcon, ClockIcon, RefreshIcon } from './components/Icons';
+import { BacktestPanel } from './components/BacktestPanel';
 import { ChipPanel } from './components/ChipPanel';
 import { FundamentalPanel } from './components/FundamentalPanel';
 import { MacroPanel } from './components/MacroPanel';
@@ -28,6 +30,7 @@ import { RecommendationCard } from './components/RecommendationCard';
 import twSymbolsData from './data/twSymbols.json';
 import usSymbolsData from './data/usSymbols.json';
 import type {
+  BacktestResult,
   ChipMetric,
   FundamentalMetric,
   MacroIndicator,
@@ -51,6 +54,7 @@ function App() {
   const [fundamentalHistory, setFundamentalHistory] = useState<FundamentalMetric[]>([]);
   const [macroHistory, setMacroHistory] = useState<MacroIndicator[]>([]);
   const [priceHistory, setPriceHistory] = useState<PriceHistoryBar[]>([]);
+  const [backtestResult, setBacktestResult] = useState<BacktestResult | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -97,6 +101,7 @@ function App() {
       setChipHistory([]);
       setFundamentalHistory([]);
       setPriceHistory([]);
+      setBacktestResult(null);
       return;
     }
     fetchChipHistory(selectedSymbol)
@@ -107,6 +112,9 @@ function App() {
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
     fetchPriceHistory(selectedSymbol)
       .then(setPriceHistory)
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    fetchBacktest(selectedSymbol)
+      .then(setBacktestResult)
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
   }, [selectedSymbol, selectedMarket]);
 
@@ -127,6 +135,7 @@ function App() {
           setChipHistory(await fetchChipHistory(selectedSymbol));
           setFundamentalHistory(await fetchFundamentalHistory(selectedSymbol));
           setPriceHistory(await fetchPriceHistory(selectedSymbol));
+          setBacktestResult(await fetchBacktest(selectedSymbol));
         }
       }
     } catch (e) {
@@ -229,6 +238,10 @@ function App() {
       <div className="grid">
         <ChipPanel symbol={selectedSymbol} market={selectedMarket} history={chipHistory} />
         <FundamentalPanel symbol={selectedSymbol} market={selectedMarket} history={fundamentalHistory} />
+      </div>
+
+      <div className="grid">
+        <BacktestPanel symbol={selectedSymbol} market={selectedMarket} result={backtestResult} />
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import type {
+  BacktestResult,
   ChipMetric,
   FundamentalMetric,
   MacroIndicator,
@@ -98,4 +99,8 @@ export function fetchPriceHistory(code: string): Promise<PriceHistoryBar[]> {
 
 export function runPriceIngestion(): Promise<PriceHistoryBar[]> {
   return getJson('/api/price/run');
+}
+
+export function fetchBacktest(code: string): Promise<BacktestResult> {
+  return getJson(`/api/backtest/${encodeURIComponent(code)}`);
 }

@@ -2,11 +2,16 @@ import type {
   BacktestResult,
   ChipMetric,
   FundamentalMetric,
+  IndicatorCatalogEntry,
   MacroIndicator,
   PriceHistoryBar,
   QuoteSummary,
   Recommendation,
+  SmartOrderCondition,
+  SmartOrderRule,
+  SmartOrderTriggerLog,
   StandardScore,
+  TelegramStatus,
   TrackedSymbol,
   UsChipMetric,
   UsFundamentalMetric,
@@ -154,4 +159,63 @@ export function runUsChipIngestion(): Promise<UsChipMetric[]> {
 
 export function fetchStandardScore(code: string, market: 'TW' | 'US'): Promise<StandardScore> {
   return getJson(`/api/scoring/${encodeURIComponent(code)}?market=${market}`);
+}
+
+export function fetchIndicatorCatalog(): Promise<IndicatorCatalogEntry[]> {
+  return getJson('/api/smart-order/catalog');
+}
+
+export function fetchSmartOrderRules(): Promise<SmartOrderRule[]> {
+  return getJson('/api/smart-order/rules');
+}
+
+export interface SaveSmartOrderRuleInput {
+  name: string;
+  scope: 'STOCK' | 'MARKET';
+  market: 'TW' | 'US';
+  code?: string | null;
+  active: boolean;
+  eodConditions: SmartOrderCondition[];
+  intradayConditions: SmartOrderCondition[];
+  conditionLogic: 'AND' | 'OR';
+  maxNotificationsPerDay: number;
+}
+
+export async function createSmartOrderRule(input: SaveSmartOrderRuleInput): Promise<SmartOrderRule> {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/smart-order/rules`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) {
+    throw new Error(`新增規則失敗：HTTP ${res.status}`);
+  }
+  return res.json() as Promise<SmartOrderRule>;
+}
+
+export async function updateSmartOrderRule(id: number, input: SaveSmartOrderRuleInput): Promise<SmartOrderRule> {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/smart-order/rules/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) {
+    throw new Error(`更新規則失敗：HTTP ${res.status}`);
+  }
+  return res.json() as Promise<SmartOrderRule>;
+}
+
+export async function deleteSmartOrderRule(id: number): Promise<void> {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/smart-order/rules/${id}`, { method: 'DELETE' });
+  if (!res.ok) {
+    throw new Error(`刪除規則失敗：HTTP ${res.status}`);
+  }
+}
+
+export function fetchSmartOrderTriggers(ruleId?: number): Promise<SmartOrderTriggerLog[]> {
+  return getJson(ruleId ? `/api/smart-order/triggers?ruleId=${ruleId}` : '/api/smart-order/triggers');
+}
+
+export function fetchTelegramStatus(): Promise<TelegramStatus> {
+  return getJson('/api/smart-order/telegram/status');
 }

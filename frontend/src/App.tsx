@@ -33,6 +33,7 @@ import { GlobalSearch } from './components/GlobalSearch';
 import { MacroSection } from './components/MacroSection';
 import { ScorePanel } from './components/ScorePanel';
 import { SettingsPopover } from './components/SettingsPopover';
+import { SmartOrderPanel } from './components/SmartOrderPanel';
 import { StockHeader } from './components/StockHeader';
 import { ToastStack } from './components/Toast';
 import { TrendPanel } from './components/TrendPanel';
@@ -360,6 +361,8 @@ function App() {
           </div>
 
           <MacroSection twHistory={macroHistory} usHistory={usMacroHistory} loading={initialLoading} status={status.macro ?? status.usMacro} />
+
+          <SmartOrderPanel trackedSymbols={trackedSymbols} showToast={showToast} />
 
           <p className="disclaimer">本頁評分與回測由公開資料自動計算，僅供參考，不構成投資建議。報價可能延遲。</p>
         </main>

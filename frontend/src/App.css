@@ -1196,3 +1196,226 @@ button:disabled {
   flex-direction: column;
   gap: 8px;
 }
+
+/* ---------- 智慧單 ---------- */
+
+.text-input,
+.select-input {
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-cell);
+  color: var(--text-primary);
+  padding: 6px 10px;
+  font-size: 13px;
+  min-height: 34px;
+  width: 100%;
+}
+
+.text-input:focus,
+.select-input:focus {
+  outline: none;
+  border-color: var(--accent-blue);
+}
+
+.smart-order-panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-weak);
+  flex: 1;
+  min-width: 140px;
+}
+
+.smart-order-telegram-block {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-cell);
+  padding: 10px 14px;
+  margin-bottom: var(--space-4);
+  font-size: 12px;
+}
+
+.smart-order-telegram-block p {
+  margin: 0;
+}
+
+.smart-order-telegram-block code {
+  background: var(--bg-inset);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.smart-order-telegram-block.warn {
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
+.smart-order-telegram-block.ok {
+  border-color: #3fd483;
+  color: #3fd483;
+}
+
+.smart-order-add-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: var(--space-4);
+  background: var(--bg-inset);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+
+.smart-order-form {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-cell);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.form-row {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.smart-order-active-toggle {
+  justify-content: flex-end;
+  flex-direction: row;
+  align-items: center;
+  flex: 0;
+}
+
+.smart-order-condition-group {
+  border-top: 1px dashed var(--border);
+  padding-top: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.smart-order-condition-group-title {
+  font-size: 12px;
+  color: var(--text-weak);
+}
+
+.smart-order-condition-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.smart-order-condition-row .select-input {
+  flex: 2;
+}
+
+.smart-order-operator-select {
+  flex: 0 0 64px !important;
+}
+
+.smart-order-value-input {
+  flex: 1;
+}
+
+.smart-order-form-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.smart-order-rule-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.smart-order-rule-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-cell);
+  padding: 10px 12px;
+}
+
+.smart-order-rule-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.smart-order-rule-meta {
+  font-size: 11px;
+  color: var(--text-weak);
+  margin-top: 4px;
+}
+
+.smart-order-rule-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.smart-order-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-weak);
+}
+
+.smart-order-history-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: var(--space-4);
+}
+
+.smart-order-trigger-list {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.smart-order-trigger-item {
+  display: flex;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+
+.smart-order-trigger-time {
+  color: var(--text-weak);
+  flex-shrink: 0;
+}
+
+.smart-order-trigger-stage {
+  color: var(--text-weak);
+}
+
+.smart-order-trigger-status.sent {
+  color: #3fd483;
+}
+
+.smart-order-trigger-status.failed {
+  color: #e36a6a;
+}

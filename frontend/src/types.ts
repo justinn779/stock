@@ -166,3 +166,51 @@ export interface StandardScore {
   market: string;
   horizons: HorizonScore[];
 }
+
+export interface SmartOrderCondition {
+  indicatorKey: string;
+  operator: 'GTE' | 'LTE' | 'GT' | 'LT' | 'EQ';
+  value: string;
+}
+
+export interface IndicatorCatalogEntry {
+  key: string;
+  label: string;
+  timing: 'EOD' | 'INTRADAY';
+  scope: 'STOCK' | 'MARKET';
+  valueType: 'NUMBER' | 'STRING';
+}
+
+export interface SmartOrderRule {
+  id: number;
+  name: string;
+  scope: 'STOCK' | 'MARKET';
+  market: 'TW' | 'US' | null;
+  code: string | null;
+  active: boolean;
+  eodConditions: SmartOrderCondition[];
+  intradayConditions: SmartOrderCondition[];
+  conditionLogic: 'AND' | 'OR';
+  maxNotificationsPerDay: number;
+  notifiedCountToday: number;
+  lastTriggerDate: string | null;
+  armedDate: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SmartOrderTriggerLog {
+  id: number;
+  ruleId: number;
+  triggeredAt: string;
+  stage: 'EOD' | 'INTRADAY';
+  matchedConditions: SmartOrderCondition[];
+  notifyStatus: 'SENT' | 'FAILED';
+  errorMessage: string | null;
+}
+
+export interface TelegramStatus {
+  botConfigured: boolean;
+  bound: boolean;
+  boundCount: number;
+}

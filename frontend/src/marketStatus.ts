@@ -1,4 +1,5 @@
-export type MarketState = 'OPEN' | 'CLOSED';
+/** OPEN=盤中、CLOSED=平日非交易時段（盤前/盤後）、WEEKEND=週末休市。不處理國定假日，當作輕量原型的簡化版判斷。 */
+export type MarketState = 'OPEN' | 'CLOSED' | 'WEEKEND';
 
 function getZonedParts(date: Date, timeZone: string) {
   const fmt = new Intl.DateTimeFormat('en-US', {
@@ -17,17 +18,16 @@ function isWeekday(weekday: string): boolean {
   return weekday !== 'Sat' && weekday !== 'Sun';
 }
 
-/** 只算一般交易時段，不處理假日／盤前盤後，當作輕量原型的簡化版判斷。 */
 export function getTwMarketState(now: Date = new Date()): MarketState {
   const { weekday, hour, minute } = getZonedParts(now, 'Asia/Taipei');
-  if (!isWeekday(weekday)) return 'CLOSED';
+  if (!isWeekday(weekday)) return 'WEEKEND';
   const minutes = hour * 60 + minute;
   return minutes >= 9 * 60 && minutes <= 13 * 60 + 30 ? 'OPEN' : 'CLOSED';
 }
 
 export function getUsMarketState(now: Date = new Date()): MarketState {
   const { weekday, hour, minute } = getZonedParts(now, 'America/New_York');
-  if (!isWeekday(weekday)) return 'CLOSED';
+  if (!isWeekday(weekday)) return 'WEEKEND';
   const minutes = hour * 60 + minute;
   return minutes >= 9 * 60 + 30 && minutes <= 16 * 60 ? 'OPEN' : 'CLOSED';
 }

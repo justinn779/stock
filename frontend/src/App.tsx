@@ -61,6 +61,12 @@ import type {
 const TW_REFERENCE: SymbolRef[] = twSymbolsData;
 const US_REFERENCE: SymbolRef[] = usSymbolsData;
 
+function marketStateLabel(state: ReturnType<typeof getTwMarketState>): string {
+  if (state === 'OPEN') return '盤中';
+  if (state === 'WEEKEND') return '休市（週末）';
+  return '收盤';
+}
+
 type SectionKey = 'quotes' | 'symbols' | 'macro' | 'usMacro' | 'price' | 'backtest' | 'score' | 'fundamentalChip';
 
 function App() {
@@ -282,8 +288,8 @@ function App() {
           onAddNew={handleAdd}
         />
         <div className="market-status-chips">
-          <span className={`market-status-chip ${twMarketState === 'OPEN' ? 'open' : ''}`}>台股 {twMarketState === 'OPEN' ? '盤中' : '收盤'}</span>
-          <span className={`market-status-chip ${usMarketState === 'OPEN' ? 'open' : ''}`}>美股 {usMarketState === 'OPEN' ? '盤中' : '休市'}</span>
+          <span className={`market-status-chip ${twMarketState === 'OPEN' ? 'open' : ''}`}>台股 {marketStateLabel(twMarketState)}</span>
+          <span className={`market-status-chip ${usMarketState === 'OPEN' ? 'open' : ''}`}>美股 {marketStateLabel(usMarketState)}</span>
         </div>
         <div className="header-actions">
           {lastUpdated && (

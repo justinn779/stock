@@ -158,6 +158,7 @@ export interface HorizonScore {
   score: number;
   action: 'BUY' | 'SELL' | 'HOLD';
   dimensions: DimensionScore[];
+  weights: Record<string, number>;
 }
 
 export interface StandardScore {

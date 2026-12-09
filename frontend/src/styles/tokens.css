@@ -1,0 +1,89 @@
+:root {
+  color-scheme: dark;
+
+  /* 背景／邊框／圓角 */
+  --bg: #0d1117;
+  --bg-card: #161b22;
+  --bg-inset: #0d1117;
+  --border: #21262d;
+  --border-strong: #30363d;
+  --radius-card: 14px;
+  --radius-cell: 10px;
+  --radius-button: 10px;
+
+  /* 文字 */
+  --text-primary: #e6edf3;
+  --text-secondary: #9aa6b2;
+  --text-weak: #8b96a3;
+
+  /* 強調色 */
+  --accent-blue: #4c8dff;
+  --accent-blue-strong: #1f6feb;
+  --warning: #e3b341;
+
+  /* 漲跌色慣例：預設台灣慣例（紅漲綠跌），可由 [data-up-down="intl"] 切換成國際慣例 */
+  --up-color: #f25c54;
+  --down-color: #3fd483;
+
+  /* 字體 */
+  --font-sans: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* 間距（4px 倍數） */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  /* focus ring */
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent-blue);
+}
+
+[data-up-down='intl'] {
+  --up-color: #3fd483;
+  --down-color: #f25c54;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-button);
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

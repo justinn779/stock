@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import './App.css';
 import {
   addSymbol,
@@ -9,7 +9,6 @@ import {
   fetchPriceHistory,
   fetchQuoteHistory,
   fetchQuotes,
-  fetchRecommendations,
   fetchStandardScore,
   fetchSymbols,
   fetchUsChipHistory,
@@ -29,16 +28,18 @@ import {
 } from './api';
 import { AlertIcon, ClockIcon, RefreshIcon } from './components/Icons';
 import { BacktestPanel } from './components/BacktestPanel';
-import { ChipPanel } from './components/ChipPanel';
-import { FundamentalPanel } from './components/FundamentalPanel';
-import { MacroPanel } from './components/MacroPanel';
-import { PriceChart } from './components/PriceChart';
-import { QuoteTable } from './components/QuoteTable';
-import { RecommendationCard } from './components/RecommendationCard';
-import { StandardScorePanel } from './components/StandardScorePanel';
-import { UsChipPanel } from './components/UsChipPanel';
-import { UsFundamentalPanel } from './components/UsFundamentalPanel';
-import { UsMacroPanel } from './components/UsMacroPanel';
+import { FundamentalChipTabs } from './components/FundamentalChipTabs';
+import { GlobalSearch } from './components/GlobalSearch';
+import { MacroSection } from './components/MacroSection';
+import { ScorePanel } from './components/ScorePanel';
+import { SettingsPopover } from './components/SettingsPopover';
+import { StockHeader } from './components/StockHeader';
+import { ToastStack } from './components/Toast';
+import { TrendPanel } from './components/TrendPanel';
+import { WatchlistPanel } from './components/WatchlistPanel';
+import { useToast } from './hooks/useToast';
+import { getTwMarketState, getUsMarketState } from './marketStatus';
+import type { SectionStatus } from './components/FreshnessNote';
 import twSymbolsData from './data/twSymbols.json';
 import usSymbolsData from './data/usSymbols.json';
 import type {
@@ -48,7 +49,6 @@ import type {
   MacroIndicator,
   PriceHistoryBar,
   QuoteSummary,
-  Recommendation,
   StandardScore,
   SymbolRef,
   TrackedSymbol,
@@ -60,10 +60,11 @@ import type {
 const TW_REFERENCE: SymbolRef[] = twSymbolsData;
 const US_REFERENCE: SymbolRef[] = usSymbolsData;
 
+type SectionKey = 'quotes' | 'symbols' | 'macro' | 'usMacro' | 'price' | 'backtest' | 'score' | 'fundamentalChip';
+
 function App() {
   const [quotes, setQuotes] = useState<QuoteSummary[]>([]);
   const [trackedSymbols, setTrackedSymbols] = useState<TrackedSymbol[]>([]);
-  const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
   const [history, setHistory] = useState<QuoteSummary[]>([]);
   const [chipHistory, setChipHistory] = useState<ChipMetric[]>([]);
@@ -77,49 +78,80 @@ function App() {
   const [standardScore, setStandardScore] = useState<StandardScore | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [status, setStatus] = useState<Partial<Record<SectionKey, SectionStatus>>>({});
 
+  const { toasts, showToast, dismiss } = useToast();
+
+  const markOk = useCallback((key: SectionKey) => {
+    setStatus((s) => ({ ...s, [key]: { updatedAt: new Date(), failing: false } }));
+  }, []);
+  const markFail = useCallback((key: SectionKey) => {
+    setStatus((s) => ({ ...s, [key]: { updatedAt: s[key]?.updatedAt ?? null, failing: true } }));
+  }, []);
+
+  // 自動更新：任何一個來源失敗或回傳空值都「保留上一次成功的資料」，不會整批清空已顯示的內容。
   const refresh = useCallback(async () => {
-    const [quoteRes, recoRes, symbolRes, macroRes, usMacroRes] = await Promise.allSettled([
+    const [quoteRes, symbolRes, macroRes, usMacroRes] = await Promise.allSettled([
       fetchQuotes(),
-      fetchRecommendations(),
       fetchSymbols(),
       fetchMacroHistory(),
       fetchUsMacroHistory(),
     ]);
-    const errors: string[] = [];
-    const describe = (e: unknown) => (e instanceof Error ? e.message : String(e));
-    if (quoteRes.status === 'fulfilled') setQuotes(quoteRes.value);
-    else errors.push(describe(quoteRes.reason));
-    if (recoRes.status === 'fulfilled') setRecommendations(recoRes.value);
-    else errors.push(describe(recoRes.reason));
-    if (symbolRes.status === 'fulfilled') setTrackedSymbols(symbolRes.value);
-    else errors.push(describe(symbolRes.reason));
-    if (macroRes.status === 'fulfilled') setMacroHistory(macroRes.value);
-    else errors.push(describe(macroRes.reason));
-    if (usMacroRes.status === 'fulfilled') setUsMacroHistory(usMacroRes.value);
-    else errors.push(describe(usMacroRes.reason));
-    setError(errors.length > 0 ? errors.join('；') : null);
+    if (quoteRes.status === 'fulfilled') {
+      setQuotes(quoteRes.value);
+      markOk('quotes');
+    } else {
+      markFail('quotes');
+    }
+    if (symbolRes.status === 'fulfilled') {
+      setTrackedSymbols(symbolRes.value);
+      markOk('symbols');
+    } else {
+      markFail('symbols');
+    }
+    if (macroRes.status === 'fulfilled') {
+      setMacroHistory(macroRes.value);
+      markOk('macro');
+    } else {
+      markFail('macro');
+    }
+    if (usMacroRes.status === 'fulfilled') {
+      setUsMacroHistory(usMacroRes.value);
+      markOk('usMacro');
+    } else {
+      markFail('usMacro');
+    }
     setLastUpdated(new Date());
-  }, []);
+  }, [markFail, markOk]);
 
   useEffect(() => {
-    refresh();
+    refresh().finally(() => setInitialLoading(false));
     const timer = setInterval(refresh, 30_000);
     return () => clearInterval(timer);
   }, [refresh]);
+
+  // 自選股不應該「沒有選中任何一檔」：預設選第一檔，移除目前選中的之後改選下一個可用的。
+  useEffect(() => {
+    if (trackedSymbols.length === 0) {
+      if (selectedSymbol !== null) setSelectedSymbol(null);
+      return;
+    }
+    if (!selectedSymbol || !trackedSymbols.some((s) => s.code === selectedSymbol)) {
+      setSelectedSymbol(trackedSymbols[0].code);
+    }
+  }, [trackedSymbols, selectedSymbol]);
+
+  const selectedMarket = trackedSymbols.find((s) => s.code === selectedSymbol)?.market ?? null;
 
   useEffect(() => {
     if (!selectedSymbol) {
       setHistory([]);
       return;
     }
-    fetchQuoteHistory(selectedSymbol)
-      .then(setHistory)
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    fetchQuoteHistory(selectedSymbol).then(setHistory).catch(() => {});
   }, [selectedSymbol]);
-
-  const selectedMarket = trackedSymbols.find((s) => s.code === selectedSymbol)?.market ?? null;
 
   useEffect(() => {
     if (!selectedSymbol || !selectedMarket) {
@@ -132,39 +164,47 @@ function App() {
       setStandardScore(null);
       return;
     }
+
     fetchPriceHistory(selectedSymbol)
-      .then(setPriceHistory)
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+      .then((v) => {
+        setPriceHistory(v);
+        markOk('price');
+      })
+      .catch(() => markFail('price'));
     fetchBacktest(selectedSymbol)
-      .then(setBacktestResult)
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+      .then((v) => {
+        setBacktestResult(v);
+        markOk('backtest');
+      })
+      .catch(() => markFail('backtest'));
     fetchStandardScore(selectedSymbol, selectedMarket as 'TW' | 'US')
-      .then(setStandardScore)
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+      .then((v) => {
+        setStandardScore(v);
+        markOk('score');
+      })
+      .catch(() => markFail('score'));
     if (selectedMarket === 'TW') {
-      setUsChipHistory([]);
-      setUsFundamentalHistory([]);
       fetchChipHistory(selectedSymbol)
-        .then(setChipHistory)
-        .catch((e) => setError(e instanceof Error ? e.message : String(e)));
-      fetchFundamentalHistory(selectedSymbol)
-        .then(setFundamentalHistory)
-        .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+        .then((v) => {
+          setChipHistory(v);
+          markOk('fundamentalChip');
+        })
+        .catch(() => markFail('fundamentalChip'));
+      fetchFundamentalHistory(selectedSymbol).then(setFundamentalHistory).catch(() => {});
     } else {
-      setChipHistory([]);
-      setFundamentalHistory([]);
       fetchUsChipHistory(selectedSymbol)
-        .then(setUsChipHistory)
-        .catch((e) => setError(e instanceof Error ? e.message : String(e)));
-      fetchUsFundamentalHistory(selectedSymbol)
-        .then(setUsFundamentalHistory)
-        .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+        .then((v) => {
+          setUsChipHistory(v);
+          markOk('fundamentalChip');
+        })
+        .catch(() => markFail('fundamentalChip'));
+      fetchUsFundamentalHistory(selectedSymbol).then(setUsFundamentalHistory).catch(() => {});
     }
-  }, [selectedSymbol, selectedMarket]);
+  }, [selectedSymbol, selectedMarket, markOk, markFail]);
 
   const handleRunAll = useCallback(async () => {
     setBusy(true);
-    setError(null);
+    setActionError(null);
     try {
       await runIngestion();
       await runSignals();
@@ -191,7 +231,7 @@ function App() {
         }
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setActionError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -200,11 +240,12 @@ function App() {
   const handleAdd = useCallback(
     async (market: 'TW' | 'US', entry: SymbolRef) => {
       try {
-        setError(null);
+        setActionError(null);
         await addSymbol({ code: entry.code, market, nameZh: entry.nameZh, nameEn: entry.nameEn });
         await refresh();
+        setSelectedSymbol(entry.code);
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
+        setActionError(e instanceof Error ? e.message : String(e));
       }
     },
     [refresh],
@@ -213,104 +254,118 @@ function App() {
   const handleRemove = useCallback(
     async (market: 'TW' | 'US', code: string) => {
       try {
-        setError(null);
+        setActionError(null);
         await removeSymbol(market, code);
-        if (selectedSymbol === code) {
-          setSelectedSymbol(null);
-        }
         await refresh();
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
+        setActionError(e instanceof Error ? e.message : String(e));
       }
     },
-    [refresh, selectedSymbol],
+    [refresh],
   );
 
-  const twTracked = trackedSymbols.filter((s) => s.market === 'TW');
-  const usTracked = trackedSymbols.filter((s) => s.market === 'US');
-  const twQuotes = quotes.filter((q) => q.market === 'TW');
-  const usQuotes = quotes.filter((q) => q.market === 'US');
-  const selectedRecommendation = recommendations.find((r) => r.symbol === selectedSymbol) ?? null;
+  const twMarketState = useMemo(() => getTwMarketState(lastUpdated ?? new Date()), [lastUpdated]);
+  const usMarketState = useMemo(() => getUsMarketState(lastUpdated ?? new Date()), [lastUpdated]);
+  const selectedTracked = trackedSymbols.find((s) => s.code === selectedSymbol) ?? null;
   const selectedQuote = quotes.find((q) => q.symbol === selectedSymbol) ?? null;
 
   return (
     <div className="dashboard">
       <header className="dashboard-header">
         <h1>台美股儀表板</h1>
+        <GlobalSearch
+          twReference={TW_REFERENCE}
+          usReference={US_REFERENCE}
+          trackedSymbols={trackedSymbols}
+          onSelectExisting={setSelectedSymbol}
+          onAddNew={handleAdd}
+        />
+        <div className="market-status-chips">
+          <span className={`market-status-chip ${twMarketState === 'OPEN' ? 'open' : ''}`}>台股 {twMarketState === 'OPEN' ? '盤中' : '收盤'}</span>
+          <span className={`market-status-chip ${usMarketState === 'OPEN' ? 'open' : ''}`}>美股 {usMarketState === 'OPEN' ? '盤中' : '休市'}</span>
+        </div>
         <div className="header-actions">
           {lastUpdated && (
             <span className="timestamp">
-              <ClockIcon /> {lastUpdated.toLocaleTimeString('zh-TW')}
+              <ClockIcon /> 更新於 {lastUpdated.toLocaleTimeString('zh-TW')} · 每 30 秒自動更新
             </span>
           )}
-          <button type="button" className="icon-button" onClick={handleRunAll} disabled={busy} title="抓取報價並重新計算建議">
-            <RefreshIcon size={18} className={busy ? 'spin' : ''} />
+          <SettingsPopover />
+          <button type="button" className="refresh-button" onClick={handleRunAll} disabled={busy}>
+            <RefreshIcon size={16} className={busy ? 'spin' : ''} /> 更新
           </button>
         </div>
       </header>
 
-      {error && (
+      {actionError && (
         <div className="error-banner">
-          <AlertIcon size={15} /> {error}
+          <AlertIcon size={15} /> {actionError}
         </div>
       )}
 
-      <div className="grid">
-        <MacroPanel history={macroHistory} />
-        <UsMacroPanel history={usMacroHistory} />
+      <div className="layout">
+        <aside className="layout-left">
+          <WatchlistPanel
+            trackedSymbols={trackedSymbols}
+            quotes={quotes}
+            selectedSymbol={selectedSymbol}
+            onSelect={setSelectedSymbol}
+            onAdd={handleAdd}
+            onRemove={handleRemove}
+            twReference={TW_REFERENCE}
+            usReference={US_REFERENCE}
+            showToast={showToast}
+            loading={initialLoading}
+          />
+        </aside>
+
+        <main className="layout-right">
+          {selectedTracked ? (
+            <StockHeader
+              symbol={selectedTracked}
+              quote={selectedQuote}
+              priceHistory={priceHistory}
+              standardScore={standardScore}
+              backtestResult={backtestResult}
+            />
+          ) : (
+            <div className="panel">
+              <p className="empty">{initialLoading ? '載入中…' : '目前沒有可顯示的標的，先到左側新增一檔'}</p>
+            </div>
+          )}
+
+          <div className="grid">
+            <TrendPanel
+              symbol={selectedSymbol}
+              priceHistory={priceHistory}
+              fallbackHistory={history}
+              loading={initialLoading}
+              status={status.price}
+            />
+            <ScorePanel score={standardScore} loading={initialLoading} status={status.score} />
+          </div>
+
+          <div className="grid">
+            <FundamentalChipTabs
+              symbol={selectedSymbol}
+              market={selectedMarket}
+              chipHistory={chipHistory}
+              fundamentalHistory={fundamentalHistory}
+              usChipHistory={usChipHistory}
+              usFundamentalHistory={usFundamentalHistory}
+              loading={initialLoading}
+              status={status.fundamentalChip}
+            />
+            <BacktestPanel symbol={selectedSymbol} market={selectedMarket} result={backtestResult} loading={initialLoading} status={status.backtest} />
+          </div>
+
+          <MacroSection twHistory={macroHistory} usHistory={usMacroHistory} loading={initialLoading} status={status.macro ?? status.usMacro} />
+
+          <p className="disclaimer">本頁評分與回測由公開資料自動計算，僅供參考，不構成投資建議。報價可能延遲。</p>
+        </main>
       </div>
 
-      <div className="grid">
-        <QuoteTable
-          title="台股"
-          badge="TW"
-          trackedSymbols={twTracked}
-          quotes={twQuotes}
-          referenceList={TW_REFERENCE}
-          selectedSymbol={selectedSymbol}
-          onSelect={setSelectedSymbol}
-          onAdd={(entry) => handleAdd('TW', entry)}
-          onRemove={(code) => handleRemove('TW', code)}
-        />
-        <QuoteTable
-          title="美股"
-          badge="US"
-          trackedSymbols={usTracked}
-          quotes={usQuotes}
-          referenceList={US_REFERENCE}
-          selectedSymbol={selectedSymbol}
-          onSelect={setSelectedSymbol}
-          onAdd={(entry) => handleAdd('US', entry)}
-          onRemove={(code) => handleRemove('US', code)}
-        />
-      </div>
-
-      <div className="grid">
-        <PriceChart symbol={selectedSymbol} history={history} priceHistory={priceHistory} />
-        <RecommendationCard recommendation={selectedRecommendation} quote={selectedQuote} />
-      </div>
-
-      <div className="grid">
-        <StandardScorePanel score={standardScore} />
-      </div>
-
-      <div className="grid">
-        {selectedMarket === 'US' ? (
-          <>
-            <UsChipPanel symbol={selectedSymbol} market={selectedMarket} history={usChipHistory} />
-            <UsFundamentalPanel symbol={selectedSymbol} market={selectedMarket} history={usFundamentalHistory} />
-          </>
-        ) : (
-          <>
-            <ChipPanel symbol={selectedSymbol} market={selectedMarket} history={chipHistory} />
-            <FundamentalPanel symbol={selectedSymbol} market={selectedMarket} history={fundamentalHistory} />
-          </>
-        )}
-      </div>
-
-      <div className="grid">
-        <BacktestPanel symbol={selectedSymbol} market={selectedMarket} result={backtestResult} />
-      </div>
+      <ToastStack toasts={toasts} onDismiss={dismiss} />
     </div>
   );
 }

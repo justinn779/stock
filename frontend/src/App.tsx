@@ -10,6 +10,7 @@ import {
   fetchQuoteHistory,
   fetchQuotes,
   fetchRecommendations,
+  fetchStandardScore,
   fetchSymbols,
   fetchUsChipHistory,
   fetchUsFundamentalHistory,
@@ -34,6 +35,7 @@ import { MacroPanel } from './components/MacroPanel';
 import { PriceChart } from './components/PriceChart';
 import { QuoteTable } from './components/QuoteTable';
 import { RecommendationCard } from './components/RecommendationCard';
+import { StandardScorePanel } from './components/StandardScorePanel';
 import { UsChipPanel } from './components/UsChipPanel';
 import { UsFundamentalPanel } from './components/UsFundamentalPanel';
 import { UsMacroPanel } from './components/UsMacroPanel';
@@ -47,6 +49,7 @@ import type {
   PriceHistoryBar,
   QuoteSummary,
   Recommendation,
+  StandardScore,
   SymbolRef,
   TrackedSymbol,
   UsChipMetric,
@@ -71,6 +74,7 @@ function App() {
   const [usFundamentalHistory, setUsFundamentalHistory] = useState<UsFundamentalMetric[]>([]);
   const [priceHistory, setPriceHistory] = useState<PriceHistoryBar[]>([]);
   const [backtestResult, setBacktestResult] = useState<BacktestResult | null>(null);
+  const [standardScore, setStandardScore] = useState<StandardScore | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -122,6 +126,7 @@ function App() {
       setUsFundamentalHistory([]);
       setPriceHistory([]);
       setBacktestResult(null);
+      setStandardScore(null);
       return;
     }
     fetchPriceHistory(selectedSymbol)
@@ -129,6 +134,9 @@ function App() {
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
     fetchBacktest(selectedSymbol)
       .then(setBacktestResult)
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    fetchStandardScore(selectedSymbol, selectedMarket as 'TW' | 'US')
+      .then(setStandardScore)
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
     if (selectedMarket === 'TW') {
       setUsChipHistory([]);
@@ -170,6 +178,7 @@ function App() {
         setHistory(await fetchQuoteHistory(selectedSymbol));
         setPriceHistory(await fetchPriceHistory(selectedSymbol));
         setBacktestResult(await fetchBacktest(selectedSymbol));
+        setStandardScore(await fetchStandardScore(selectedSymbol, selectedMarket as 'TW' | 'US'));
         if (selectedMarket === 'TW') {
           setChipHistory(await fetchChipHistory(selectedSymbol));
           setFundamentalHistory(await fetchFundamentalHistory(selectedSymbol));
@@ -276,6 +285,10 @@ function App() {
       <div className="grid">
         <PriceChart symbol={selectedSymbol} history={history} priceHistory={priceHistory} />
         <RecommendationCard recommendation={selectedRecommendation} quote={selectedQuote} />
+      </div>
+
+      <div className="grid">
+        <StandardScorePanel score={standardScore} />
       </div>
 
       <div className="grid">

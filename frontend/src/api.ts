@@ -6,6 +6,7 @@ import type {
   PriceHistoryBar,
   QuoteSummary,
   Recommendation,
+  StandardScore,
   TrackedSymbol,
   UsChipMetric,
   UsFundamentalMetric,
@@ -134,4 +135,8 @@ export function fetchUsChipHistory(code: string): Promise<UsChipMetric[]> {
 
 export function runUsChipIngestion(): Promise<UsChipMetric[]> {
   return getJson('/api/us-chip/run');
+}
+
+export function fetchStandardScore(code: string, market: 'TW' | 'US'): Promise<StandardScore> {
+  return getJson(`/api/scoring/${encodeURIComponent(code)}?market=${market}`);
 }

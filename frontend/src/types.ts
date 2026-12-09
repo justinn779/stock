@@ -146,3 +146,22 @@ export interface UsChipMetric {
   insiderBuyCount: number | null;
   insiderSellCount: number | null;
 }
+
+export interface DimensionScore {
+  dimension: 'TECHNICAL' | 'CHIP' | 'FUNDAMENTAL' | 'MACRO';
+  score: number;
+  rationale: string;
+}
+
+export interface HorizonScore {
+  horizon: 'SHORT' | 'MID' | 'LONG';
+  score: number;
+  action: 'BUY' | 'SELL' | 'HOLD';
+  dimensions: DimensionScore[];
+}
+
+export interface StandardScore {
+  code: string;
+  market: string;
+  horizons: HorizonScore[];
+}

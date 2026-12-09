@@ -295,6 +295,33 @@ button:disabled {
   font-size: 13px;
 }
 
+.standard-score-panel {
+  grid-column: 1 / -1;
+}
+
+.horizon-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.horizon-tab {
+  flex: 1;
+  padding: 6px 0;
+  border-radius: 6px;
+  border: 1px solid #2a3150;
+  background: #1a1f30;
+  color: #9fb0d9;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.horizon-tab.active {
+  background: #2a3150;
+  color: #e4e8f1;
+  border-color: #4a5580;
+}
+
 .reco-top {
   display: flex;
   align-items: center;

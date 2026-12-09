@@ -1,0 +1,42 @@
+{
+  "statusLine": {
+    "type": "command",
+    "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/statusline.ps1"
+  },
+  "permissions": {
+    "allow": [
+      "Read(**)",
+      "Edit(frontend/**)",
+      "Edit(backend/**)",
+      "Edit(tests/e2e/**)",
+      "Edit(spec/**)",
+      "Edit(.github/**)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git add*)",
+      "Bash(git commit*)",
+      "Bash(git push origin *)",
+      "Bash(git checkout -b *)",
+      "Bash(npm *)",
+      "Bash(./mvnw.cmd *)",
+      "Bash(docker compose *)",
+      "Bash(gh issue *)",
+      "Bash(gh pr *)",
+      "Bash(gh label *)"
+    ],
+    "deny": [
+      "Read(backend/local-env.ps1)",
+      "Read(.claude/scripts/team-secrets.ps1)",
+      "Edit(backend/local-env.ps1)",
+      "Edit(.claude/scripts/team-secrets.ps1)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean*)",
+      "Bash(git branch -D*)",
+      "Bash(gh pr merge*)",
+      "Bash(gh repo delete*)"
+    ]
+  }
+}

@@ -15,6 +15,13 @@
 
 ---
 
+## 2026-12-10 手動步驟清單全部完成（除了 Docker Desktop）
+
+- **決定**：`spec/manual-steps.md` 列的手動步驟，除了「安裝 Docker Desktop」以外全部完成——Render（Auto-Deploy 確認已關、Deploy Hook 建立、`RENDER_DEPLOY_HOOK_URL` secret 設定）、GitHub（`main` 分支保護、11 個標籤、Projects 看板）、Telegram（確認團隊 Bot 已存在、取得 chat_id、填入 `team-secrets.ps1` 並實測推播成功）、`agent-team-template` 推到 GitHub 私有 repo。這些操作由 agent 用 GitHub CLI（`gh`）、GitHub GraphQL API 與瀏覽器（沿用 Josh 已登入的 Chrome session）直接執行，過程中 Josh 明確同意「以後都要你自己操作」。
+- **原因**：建置 PR 合併後，Josh 希望盡量減少自己要手動操作的步驟；過程中涉及讀取機密欄位（Render Deploy Hook 的遮罩欄位值）時，agent 的自動化嘗試被系統安全規則擋下，改由 Josh 自己複製貼上，機密本身從未被 agent 以程式化方式讀取或外洩。
+- **相關**：`spec/manual-steps.md`、GitHub Secret `RENDER_DEPLOY_HOOK_URL`、[Stock Agent Teams Project](https://github.com/users/justinn779/projects/2)。
+- **核准人**：Josh
+
 ## 2026-12-09 已驗證可用的 Claude Code CLI 版本
 
 - **決定**：這次建置 Agent Teams 範本時，已驗證可用的 Claude Code CLI 版本為 `18.57950`。

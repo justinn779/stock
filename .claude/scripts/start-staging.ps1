@@ -3,26 +3,37 @@
   啟動本機測試環境，給 QA 隊友跑 E2E 驗收用。
 
 .DESCRIPTION
-  1. git pull 最新的 main
-  2. docker compose up -d（啟動 PostgreSQL）
+  1. git pull 最新的 main（前端 repo + 旁邊的 stock-backend repo）
+  2. docker compose up -d（在 stock-backend repo 啟動 PostgreSQL）
   3. 以 staging profile 啟動後端（連 Docker 的 PostgreSQL）
   4. 前端 npm run build + npm run preview
   5. 印出前後端網址，供 QA 使用
 
   JDK 17 路徑從環境變數 JAVA17_HOME 讀取；找不到就印出提示，不要猜路徑。
-  後端/前端的 port、相對路徑依專案實際結構可能需要調整（標了 TODO 的地方）。
+
+  2026-12-10 repo 拆分後，後端程式碼跟 docker-compose.yml 都搬到 stock-backend
+  repo，假設它 clone 在這個 repo（stock）旁邊的同層目錄（../stock-backend）。
+  如果路徑不同，調整下面 $backendDir 這行。
 #>
 
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$backendDir = Join-Path (Split-Path -Parent $repoRoot) "stock-backend"
 
-Write-Host "== 1. git pull main ==" -ForegroundColor Cyan
+if (-not (Test-Path $backendDir)) {
+    throw "找不到 $backendDir，請先在這個 repo 旁邊 clone stock-backend：git clone https://github.com/justinn779/stock-backend.git `"$backendDir`""
+}
+
+Write-Host "== 1. git pull main（前端 + 後端兩個 repo） ==" -ForegroundColor Cyan
 Push-Location $repoRoot
 git pull origin main
 Pop-Location
+Push-Location $backendDir
+git pull origin main
+Pop-Location
 
-Write-Host "== 2. docker compose up -d (PostgreSQL) ==" -ForegroundColor Cyan
-Push-Location $repoRoot
+Write-Host "== 2. docker compose up -d (PostgreSQL，在 stock-backend repo) ==" -ForegroundColor Cyan
+Push-Location $backendDir
 docker compose up -d
 Pop-Location
 
@@ -35,8 +46,6 @@ if (-not $env:JAVA17_HOME) {
 $env:JAVA_HOME = $env:JAVA17_HOME
 $env:PATH = "$env:JAVA_HOME/bin;$env:PATH"
 
-# TODO: 依專案實際的後端資料夾名稱與啟動指令調整（這裡假設是 Maven + backend/ 目錄）
-$backendDir = Join-Path $repoRoot "backend"
 Push-Location $backendDir
 Start-Process -FilePath "./mvnw.cmd" -ArgumentList "spring-boot:run", "-Dspring-boot.run.profiles=staging" -NoNewWindow
 Pop-Location

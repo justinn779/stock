@@ -1,0 +1,55 @@
+# 路徑權限檢查：front/* 分支只能改 frontend/**；back/* 只能改 backend/**；
+# qa/* 只能改 tests/e2e/**；spec/* 只能改 spec/**。違反就讓這個 check 失敗，
+# 搭配分支保護設定（需 CI 通過）擋掉不符合角色權限範圍的 PR。
+#
+# 不符合 front/back/qa/spec 前綴的分支（例如 PM 自己、chore/*、setup/* 等
+# 維護性分支）略過此檢查。
+#
+# TODO（套用到新專案時）：如果資料夾名稱不是 frontend/backend/tests/e2e/spec，
+# 調整下面 case 區塊裡的正規表示式。
+name: Path Permission Check
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check changed paths match branch role prefix
+        shell: bash
+        run: |
+          BRANCH="${{ github.head_ref }}"
+          BASE_SHA="${{ github.event.pull_request.base.sha }}"
+          HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+
+          CHANGED=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+          echo "變更的檔案："
+          echo "$CHANGED"
+
+          case "$BRANCH" in
+            front/*) ALLOWED='^frontend/' ;;
+            back/*) ALLOWED='^backend/' ;;
+            qa/*) ALLOWED='^tests/e2e/' ;;
+            spec/*) ALLOWED='^spec/' ;;
+            *) ALLOWED='' ;;
+          esac
+
+          if [ -z "$ALLOWED" ]; then
+            echo "分支名稱不符合 front/back/qa/spec 前綴規則，略過路徑權限檢查。"
+            exit 0
+          fi
+
+          VIOLATIONS=$(echo "$CHANGED" | grep -vE "$ALLOWED" || true)
+          if [ -n "$VIOLATIONS" ]; then
+            echo "::error::分支 $BRANCH 不允許修改以下路徑："
+            echo "$VIOLATIONS"
+            exit 1
+          fi
+
+          echo "路徑權限檢查通過。"

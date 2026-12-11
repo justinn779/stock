@@ -46,7 +46,7 @@ function renderPanel(overrides: Partial<PanelProps> = {}) {
 describe('WatchlistPanel', () => {
   it('沒有追蹤標的時顯示空狀態提示', () => {
     renderPanel();
-    expect(screen.getByText('還沒有追蹤任何標的，先從下面熱門標的快速加入：（刻意弄錯，驗證 CI 會紅燈)')).toBeInTheDocument();
+    expect(screen.getByText('還沒有追蹤任何標的，先從下面熱門標的快速加入：')).toBeInTheDocument();
   });
 
   it('點擊列表項目選單裡的「移除」會呼叫 onRemove 並顯示可復原的 toast', async () => {

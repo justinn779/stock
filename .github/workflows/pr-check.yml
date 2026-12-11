@@ -1,8 +1,9 @@
-# PR 檢查：前端 build+lint+test、後端測試。失敗就不能合併（搭配分支保護設定）。
+# PR 檢查：前端 build+lint+test。失敗就不能合併（搭配分支保護設定）。
+# 後端測試在 stock-backend repo 自己的 pr-check.yml 跑（2026-12-10 repo 拆分後）。
 #
 # TODO（套用到新專案時）：
-#   - 確認 frontend/backend 資料夾名稱與本檔一致，不一致就改 working-directory
-#   - 調整 Node / JDK 版本
+#   - 確認 frontend 資料夾名稱與本檔一致，不一致就改 working-directory
+#   - 調整 Node 版本
 #   - 如果前端還沒有測試腳本，`npm test --if-present` 會自動略過，不會失敗
 name: PR Check
 
@@ -15,7 +16,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       frontend: ${{ steps.filter.outputs.frontend }}
-      backend: ${{ steps.filter.outputs.backend }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -24,8 +24,6 @@ jobs:
           filters: |
             frontend:
               - 'frontend/**'
-            backend:
-              - 'backend/**'
 
   frontend-check:
     needs: changes
@@ -45,20 +43,3 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test --if-present
-
-  backend-check:
-    needs: changes
-    if: needs.changes.outputs.backend == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: maven
-      - run: chmod +x ./mvnw
-      - run: ./mvnw test

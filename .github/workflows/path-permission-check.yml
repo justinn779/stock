@@ -1,11 +1,15 @@
-# 路徑權限檢查：front/* 分支只能改 frontend/**；back/* 只能改 backend/**；
-# qa/* 只能改 tests/e2e/**；spec/* 只能改 spec/**。違反就讓這個 check 失敗，
-# 搭配分支保護設定（需 CI 通過）擋掉不符合角色權限範圍的 PR。
+# 路徑權限檢查：front/* 分支只能改 frontend/**；qa/* 只能改 tests/e2e/**。
+# 違反就讓這個 check 失敗，搭配分支保護設定（需 CI 通過）擋掉不符合角色權限
+# 範圍的 PR。
 #
-# 不符合 front/back/qa/spec 前綴的分支（例如 PM 自己、chore/*、setup/* 等
+# 2026-12-10 repo 拆分後，back/*（改 backend/**）、spec/*（改 spec/**）已經
+# 不適用於這個 repo——後端程式碼在 stock-backend repo、規格文件在 stock-spec
+# repo，各自有自己的路徑權限規則（或視規模決定要不要套用）。
+#
+# 不符合 front/qa 前綴的分支（例如 PM 自己、chore/*、setup/* 等
 # 維護性分支）略過此檢查。
 #
-# TODO（套用到新專案時）：如果資料夾名稱不是 frontend/backend/tests/e2e/spec，
+# TODO（套用到新專案時）：如果資料夾名稱不是 frontend/tests/e2e，
 # 調整下面 case 區塊裡的正規表示式。
 name: Path Permission Check
 
@@ -34,14 +38,12 @@ jobs:
 
           case "$BRANCH" in
             front/*) ALLOWED='^frontend/' ;;
-            back/*) ALLOWED='^backend/' ;;
             qa/*) ALLOWED='^tests/e2e/' ;;
-            spec/*) ALLOWED='^spec/' ;;
             *) ALLOWED='' ;;
           esac
 
           if [ -z "$ALLOWED" ]; then
-            echo "分支名稱不符合 front/back/qa/spec 前綴規則，略過路徑權限檢查。"
+            echo "分支名稱不符合 front/qa 前綴規則，略過路徑權限檢查。"
             exit 0
           fi
 

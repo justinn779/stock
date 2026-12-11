@@ -18,7 +18,21 @@
 
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$backendDir = Join-Path (Split-Path -Parent $repoRoot) "stock-backend"
+
+# 用 git-common-dir 找「主要 clone」的位置，而不是直接假設 $repoRoot 的上一層。
+# 這個腳本可能從 git worktree（例如 .claude/worktrees/<name>/）裡執行，這種情況下
+# $repoRoot 是 worktree 自己的路徑，不是原始 clone 的路徑，兩者的「旁邊」會差很多。
+Push-Location $repoRoot
+$gitCommonDir = (git rev-parse --git-common-dir 2>$null).Trim()
+Pop-Location
+if (-not $gitCommonDir) {
+    throw "git rev-parse --git-common-dir 失敗，請確認 $repoRoot 是 git repo。"
+}
+if (-not [System.IO.Path]::IsPathRooted($gitCommonDir)) {
+    $gitCommonDir = Join-Path $repoRoot $gitCommonDir
+}
+$mainCloneRoot = Split-Path -Parent (Resolve-Path $gitCommonDir).Path
+$backendDir = Join-Path (Split-Path -Parent $mainCloneRoot) "stock-backend"
 
 if (-not (Test-Path $backendDir)) {
     throw "找不到 $backendDir，請先在這個 repo 旁邊 clone stock-backend：git clone https://github.com/justinn779/stock-backend.git `"$backendDir`""

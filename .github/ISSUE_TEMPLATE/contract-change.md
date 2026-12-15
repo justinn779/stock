@@ -1,6 +1,6 @@
 ---
 name: 合約變更（Contract Change）
-about: 發現 spec/api.md 的 API 合約不夠用，需要變更
+about: 發現 stock-spec 的 api.md 的 API 合約不夠用，需要變更
 title: "[Contract Change] "
 labels: [contract-change]
 ---
@@ -11,7 +11,7 @@ labels: [contract-change]
 
 ## 現況
 
-{{目前 spec/api.md 裡這部分合約是怎麼定義的}}
+{{目前 stock-spec 的 api.md 裡這部分合約是怎麼定義的}}
 
 ## 問題
 
@@ -30,8 +30,7 @@ labels: [contract-change]
 
 ## 狀態
 
-<!-- 由 PM 處理：此 Issue 不能由 front/back 自己改 api.md 關閉，需等 PM 更新合約並在此留言確認 -->
+<!-- 開好後把連結傳給 PM。由 SA 更新 api.md，Front/Back 不自己改 -->
 
-- [ ] PM 已確認變更方向
-- [ ] `spec/api.md` 已更新（附版本號）
-- [ ] 相關的 front/back Issue 已同步更新
+- [ ] SA 已更新 `api.md`（附版本號）與 `front.md`／`back.md`
+- [ ] PM 已通知 Front、Back

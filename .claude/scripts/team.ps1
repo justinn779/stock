@@ -19,6 +19,10 @@ function Test-Item([string]$name, [bool]$ok, [string]$fix, [bool]$required = $tr
     if ($required) { $script:missing++; Write-Host "[缺少] $name → $fix" -ForegroundColor Red }
     else { Write-Host "[提醒] $name → $fix" -ForegroundColor Yellow }
 }
+# 官方安裝程式放在這裡，但不一定會加進 PATH
+$claudeBin = Join-Path $env:USERPROFILE ".local\bin"
+if (Test-Path (Join-Path $claudeBin "claude.exe")) { $env:PATH = "$claudeBin;$env:PATH" }
+
 function Test-Command([string]$name) { [bool](Get-Command $name -ErrorAction SilentlyContinue) }
 
 Test-Item "Claude Code CLI" (Test-Command "claude") "Agent Teams 只有 CLI 支援，安裝：irm https://claude.ai/install.ps1 | iex"

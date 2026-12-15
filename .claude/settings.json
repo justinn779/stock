@@ -1,62 +1,22 @@
 {
-  "env": {
-    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
-  },
-  "statusLine": {
-    "type": "command",
-    "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/statusline.ps1"
-  },
   "permissions": {
-    "allow": [
-      "Read(**)",
-      "Edit(frontend/**)",
-      "Edit(tests/e2e/**)",
-      "Bash(git status*)",
-      "Bash(git diff*)",
-      "Bash(git log*)",
-      "Bash(git add*)",
-      "Bash(git commit*)",
-      "Bash(git push origin *)",
-      "Bash(git checkout -b *)",
-      "Bash(npm *)",
-      "Bash(node .claude/hooks/role.mjs *)",
-      "Bash(./mvnw.cmd *)",
-      "Bash(docker compose *)",
-      "Bash(gh issue *)",
-      "Bash(gh pr *)",
-      "Bash(gh label *)"
-    ],
     "deny": [
-      "Read(backend/local-env.ps1)",
-      "Read(.claude/scripts/team-secrets.ps1)",
-      "Edit(backend/local-env.ps1)",
-      "Edit(.claude/scripts/team-secrets.ps1)",
+      "Read(**/local-env.ps1)",
+      "Read(**/prod.env)",
+      "Read(**/team-secrets.ps1)",
+      "Edit(**/local-env.ps1)",
+      "Edit(**/team-secrets.ps1)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",
+      "Bash(git push --tags*)",
+      "Bash(git push origin v*)",
       "Bash(git reset --hard*)",
       "Bash(git clean*)",
       "Bash(git branch -D*)",
       "Bash(gh pr merge*)",
-      "Bash(gh repo delete*)",
-      "Read(**/local-env.ps1)",
-      "Read(**/prod.env)",
-      "Read(**/team-secrets.ps1)"
-    ]
-  },
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash|PowerShell|Edit|Write|NotebookEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"
-            ]
-          }
-        ]
-      }
+      "Bash(gh release create*)",
+      "Bash(gh workflow run*)",
+      "Bash(gh repo delete*)"
     ]
   }
 }

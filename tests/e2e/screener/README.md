@@ -71,7 +71,8 @@ $env:E2E_LIVE = "1"; npx playwright test -c playwright.screener.config.ts live
 | 跨過休市日 | 12/14 的結果日是 12/16 |
 | 來源失敗 | 12/16 十一個來源，涵蓋 error、pending、partial、wrong_date |
 | 非交易日、開盤後才執行 | 12/15、12/17 |
-| 重複觸發、同時觸發、中斷接手 | 12/11 |
+| 重複觸發、中斷接手 | 12/11 |
+| 同時觸發 | 12/14 |
 | 推播失敗重試、逾時不重送 | 12/16、12/18 |
 
 ## 沒有涵蓋

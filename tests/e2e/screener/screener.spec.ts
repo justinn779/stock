@@ -78,8 +78,6 @@ test('A8 來源尚未公布時不發布；中斷後可以接手', async () => {
 
 test('A1～A5、A7 第一份清單', async ({ page }) => {
   test.setTimeout(900_000);
-  const [first, second] = await Promise.all([trigger(), trigger()]);
-  expect(second.id, '同時觸發兩次只能有一個工作').toBe(first.id);
   expect(await run(600_000)).toMatchObject({ dataDate: '2026-12-11', status: 'COMPLETED', notification: 'SENT' });
   published.push('2026-12-11');
   latest = await checkSignals('2026-12-11');
@@ -127,6 +125,8 @@ test('A1～A5、A7 第一份清單', async ({ page }) => {
 test('A5、A6、A10～A12 隔天的結果', async ({ page }) => {
   test.setTimeout(600_000);
   setTime('2026-12-14T22:07');
+  const [first, second] = await Promise.all([trigger(), trigger()]);
+  expect(second.id, '同時觸發兩次只能有一個工作').toBe(first.id);
   expect(await run()).toMatchObject({ dataDate: '2026-12-14', status: 'COMPLETED', notification: 'SENT' });
   published.push('2026-12-14');
   latest = await checkSignals('2026-12-14');

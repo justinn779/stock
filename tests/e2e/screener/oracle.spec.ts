@@ -25,10 +25,10 @@ test('門檻、檔數上限、排序', () => {
 test('F4 排除', () => {
   const day = '2026-12-11';
   const excluded = o.scanned(day).filter((c) => !o.eligible(day).includes(c));
-  expect(excluded).toEqual(['1101', '1432', '1435', '1438', '1441']);
+  expect(excluded).toEqual(['1101', '1432', '1435', '1438', '1441', '4105', '4107', '4111', '4113', '4114', '4116']);
   for (const c of ['1432', '1435', '1438', '1441']) expect(o.score(c, day).short).toBe(0.6334); // 不是因為分數不夠
-  expect(o.scanned(day)).toHaveLength(35);
-  expect(o.scanned('2026-12-14')).toHaveLength(34); // 5483 停牌
+  expect(o.scanned(day)).toHaveLength(41);
+  expect(o.scanned('2026-12-14')).toHaveLength(40); // 5483 停牌
 });
 
 test('預計漲跌幅、目標、到達時間與結果', () => {

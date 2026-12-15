@@ -38,14 +38,15 @@ export interface Run {
   id: number; dataDate: string; status: string; step: string; failedSource: string | null; notification: string;
 }
 export const auth = { Authorization: `Bearer ${TOKEN}` };
+const FRESH = { Connection: 'close' }; // app 會重啟，沿用舊連線會 ECONNRESET
 
 export async function get<T>(url: string, headers: Record<string, string> = {}): Promise<{ status: number; body: T }> {
-  const res = await fetch(BASE + url, { headers });
+  const res = await fetch(BASE + url, { headers: { ...headers, ...FRESH } });
   return { status: res.status, body: (await res.json()) as T };
 }
 
 export async function trigger(): Promise<Run> {
-  const res = await fetch(`${BASE}/api/screener/runs`, { method: 'POST', headers: auth });
+  const res = await fetch(`${BASE}/api/screener/runs`, { method: 'POST', headers: { ...auth, ...FRESH } });
   expect([200, 202]).toContain(res.status);
   return (await res.json()) as Run;
 }

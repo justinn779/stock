@@ -259,9 +259,9 @@ test('Yahoo 恢復後補上結果；推播逾時不重送', async ({ page }) => 
   await expect(page.locator('.screener-notice')).toContainText('資料可能已過期');
 });
 
-test('缺分鐘資料：5 個交易日內等待，之後無法判定', async ({ page }) => {
+test('缺分鐘資料：第 4 個交易日仍等待，第 5 個定案', async ({ page }) => {
   test.setTimeout(900_000);
-  // 結果日是 12/17。第 5 個交易日（12/24）當天算不算期滿，文件兩處寫法不同，所以只測前後
+  // 結果日是 12/17，之後的第 4、第 5 個交易日是 12/23、12/24
   setTime('2026-12-23T22:07');
   expect(await run()).toMatchObject({ dataDate: '2026-12-23', status: 'COMPLETED', notification: 'SENT' });
   published.push('2026-12-23');
@@ -269,14 +269,14 @@ test('缺分鐘資料：5 個交易日內等待，之後無法判定', async ({ 
   let expected = await checkState('2026-12-23', (p) => p.code === '3105');
   checkPush(lastOf(await pushes(disclaimer)).text, latest, expected.filter((p) => p.dataDate === '2026-12-18'));
 
-  setTime('2026-12-25T22:07');
-  expect(await run()).toMatchObject({ dataDate: '2026-12-25', status: 'COMPLETED' });
-  published.push('2026-12-25');
-  latest = await checkSignals('2026-12-25');
-  expected = await checkState('2026-12-25');
+  setTime('2026-12-24T22:07');
+  expect(await run()).toMatchObject({ dataDate: '2026-12-24', status: 'COMPLETED' });
+  published.push('2026-12-24');
+  latest = await checkSignals('2026-12-24');
+  expected = await checkState('2026-12-24');
   expect(expected.find((p) => p.code === '3105')!.undeterminedReason).toBe('MINUTE_DATA_MISSING');
   for (const size of Object.keys(VIEWPORTS) as (keyof typeof VIEWPORTS)[]) {
-    await open(page, '2026-12-25T22:07', size);
+    await open(page, '2026-12-24T22:07', size);
     await checkSignalsPage(page, latest);
     await checkPredictionsPage(page, '');
     await checkLayout(page);

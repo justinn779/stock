@@ -40,7 +40,8 @@ test('預計漲跌幅、目標、到達時間與結果', () => {
     ['9105', 2, 103.02, 98.98, '09:42', '11:00', 'SUCCESS'],
     ['8069', 2, 102, 98, '12:30', '10:05', 'FAILED'],
     ['6182', 1.5, 50.75, 49.25, '10:15', '10:15', 'FAILED'],
-    ['3008', 2, 102, 98, null, null, 'MISSED'],
+    // ATR = 56.03 ÷ 14，漲跌幅 2.00107142…%，開盤 1000 → 1020.0107；先四捨五入到 4 位會變成 1020.0110
+    ['3008', 2.00107143, 1020.0107, 979.9893, null, null, 'MISSED'],
     ['4904', 2, 201.96, 194.04, '13:30', null, 'SUCCESS']]);
   expect(row('2026-12-11', 'SHORT')).toEqual([
     ['2603', 2.5, 97.5, 102.5, '09:00', null, 'SUCCESS'],
@@ -83,7 +84,7 @@ test('成功率、平均漲跌幅與對照組', () => {
   expect(short.avgDirectionalChangePct).toBeCloseTo(0.84, 8);
   expect(short.dailyHitSample).toBe(6); // 停牌的 5483 不列入
   expect(short.dailyHitRate).toBeCloseTo((5 / 6) * 100, 8);
-  expect(short.controlHitRate).toBeCloseTo((((12 / 29) * 2 + (20 / 31) * 5) / 7) * 100, 8);
+  expect(short.controlHitRate).toBeCloseTo((((12 / 29) * 1 + (20 / 31) * 5) / 6) * 100, 8);
   expect(short.controlSample).toBe(60);
 });
 

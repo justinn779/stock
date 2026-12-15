@@ -23,6 +23,7 @@ interface Case {
   day: string; pattern: keyof typeof PATTERNS; why: string;
   k?: number; // 價格倍數
   atr?: number; // 訊號日的 ATR14（收盤 100 時），預計漲跌幅 = atr / 2 %
+  trExtra?: number; // 其中一天的 True Range 多加這麼多，讓平均除不盡
   amount?: number; amountLast?: number; // 每日成交金額、訊號日的成交金額
   ratio: number; // 訊號日法人買賣超金額占成交金額的比例；0 代表來源沒有列出這一檔
   yoy: number;
@@ -42,7 +43,7 @@ const CASES: Case[] = [
     next: { open: 100, close: 100.5, minutes: [['10:15', 101.8, 98]] } }, // 同一分鐘都碰到 → 失敗
   { code: '4904', name: '測多五', ex: 'TWSE', day: A, pattern: 'up', ratio: 0.01, yoy: 10, k: 2, amount: 400_000_000, why: '和 3008 完全同分 → 代號較大排第 5',
     next: { open: 99, close: 102, minutes: [['13:10', 101, 99.5]] } }, // 13:30 收盤價剛好等於目標 → 成功
-  { code: '3008', name: '測多四', ex: 'TWSE', day: A, pattern: 'up', ratio: 0.01, yoy: 10, why: '和 4904 完全同分 → 代號較小排第 4',
+  { code: '3008', name: '測多四', ex: 'TWSE', day: A, pattern: 'up', ratio: 0.01, yoy: 10, k: 10, trExtra: 0.03, why: '和 4904 完全同分 → 代號較小排第 4；預計漲跌幅除不盡，先四捨五入再算目標價就會錯',
     next: { open: 100, close: 100.5, minutes: [['11:20', 101.5, 98.5]] } }, // 都沒碰到 → 未達
   { code: '1216', name: '測多六', ex: 'TWSE', day: A, pattern: 'up', ratio: 0.005, yoy: 10, amount: 2_000_000_000, why: '法人股數最多但比例最低 → 第 6，不入選' },
   { code: '1229', name: '測多七', ex: 'TWSE', day: A, pattern: 'hotUp', ratio: 0.05, yoy: 40, why: '短期分數 0.4667，中期再高也排第 7' },
@@ -136,7 +137,7 @@ for (const x of CASES) {
     if (i > s) break;
     // 視窗內 True Range 平均 = atr，其中兩天改成 atr±2，用簡單平均才會剛好；跳空日的最高減最低小於 True Range
     const c = closeAt(i), pc = closeAt(i - 1);
-    const tr = atr + (i === s - 12 ? 2 : i === s - 11 ? -2 : 0);
+    const tr = atr + (i === s - 12 ? 2 : i === s - 11 ? -2 : i === s - 10 ? x.trExtra ?? 0 : 0);
     const move = c - pc;
     const [h, l] = move === 0 ? [c + tr / 2, c - tr / 2]
       : move > 0 ? [pc + tr, Math.min(c, pc + tr) - 0.5] : [Math.max(c, pc - tr) + 0.5, pc - tr];

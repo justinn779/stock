@@ -264,7 +264,7 @@ export function stats(o: Oracle, list: Prediction[], asOf = '9999-12-31') {
   const judged = list.filter((p) => ['SUCCESS', 'FAILED', 'MISSED'].includes(p.status));
   const ratio = (a: number, b: number) => (b ? (a / b) * 100 : null);
   let hits = 0, sample = 0, controlSample = 0, weighted = 0, weight = 0;
-  // 只算該方向有選出股票的日子；當日對照比例以當日選出檔數加權
+  // 只算該方向有選出股票的日子；當日對照比例以選出股票中結果日有成交的檔數加權，和 dailyHitRate 的樣本一致
   for (const key of new Set(list.map((p) => `${p.dataDate}|${p.direction}`))) {
     const [day, direction] = key.split('|') as [string, Direction];
     if ((o.nextDay(day) ?? '9999-12-31') > asOf) continue;
@@ -272,7 +272,7 @@ export function stats(o: Oracle, list: Prediction[], asOf = '9999-12-31') {
     const own = o.dailyHits(group.map((p) => p.code), day, direction);
     const control = o.dailyHits(o.eligible(day), day, direction);
     hits += own.hits; sample += own.sample; controlSample += control.sample;
-    weighted += (control.hits / control.sample) * group.length; weight += group.length;
+    weighted += (control.hits / control.sample) * own.sample; weight += own.sample;
   }
   return {
     success: count('SUCCESS'), failed: count('FAILED'), missed: count('MISSED'),

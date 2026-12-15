@@ -152,6 +152,10 @@ export function checkPush(text: string, list: SignalList, previous: Prediction[]
     expect(text).toContain(s.name);
     cursor = index + s.code.length;
   }
+  if (previous.length) {
+    const [, m, d] = previous[0].dataDate.split('-');
+    expect(text, '要標明前一份清單的日期').toMatch(new RegExp(`${m}[-/]${d}`));
+  }
   for (const p of previous) {
     const line = text.split('\n').find((l) => l.includes(p.code) && l.includes(RESULT_WORD[p.status]));
     expect(line, `推播少了前一份結果 ${p.code} ${RESULT_WORD[p.status]}：\n${text}`).toBeTruthy();

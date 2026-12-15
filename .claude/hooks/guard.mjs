@@ -1,8 +1,10 @@
 // PreToolUse 防護：
 //   1. 正式部署只由 Josh 手動進行：擋掉打標籤、合併 PR、觸發部署、直接推程式碼 repo 的 main。
-//   2. 各角色只能用 Edit/Write 改自己負責的檔案（依 agent_type 判斷；沒有角色的一般 session 不受限）。
+//   2. 各角色只能用 Edit/Write 改自己負責的檔案。角色來自 agent_type，
+//      或角色視窗用 role.mjs 登記的身分；沒有角色的一般 session 不受限。
 // 這是防止誤操作的護欄，不是安全邊界：刻意繞過的指令擋不住。
 import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const deny = (reason) => {
@@ -19,11 +21,30 @@ try {
   process.exit(0);
 }
 
-const { tool_name: tool, tool_input: args = {}, cwd = process.cwd(), agent_type: role } = input;
+const { tool_name: tool, tool_input: args = {}, cwd = process.cwd(), agent_type, session_id } = input;
+const ROLES = ['pm', 'sa', 'front', 'back', 'qa'];
+const projectDir = process.env.CLAUDE_PROJECT_DIR ?? cwd;
+const roleFile = /^[\w-]+$/.test(session_id ?? '') ? path.join(projectDir, '.claude/team-roles', session_id) : null;
+const role = ROLES.includes(agent_type) ? agent_type : registeredRole();
 const norm = (p) => p.replace(/\\/g, '/').replace(/^\/([a-z])\//i, '$1:/');
 
 if (tool === 'Bash' || tool === 'PowerShell') checkCommand(String(args.command ?? ''));
 else if (args.file_path) checkPath(String(args.file_path));
+
+function registeredRole() {
+  try {
+    return readFileSync(roleFile, 'utf8').trim();
+  } catch {
+    return undefined;
+  }
+}
+
+function registerRole(name) {
+  if (!ROLES.includes(name)) deny(`沒有這個角色：${name}。可用：${ROLES.join('、')}`);
+  if (!roleFile) return;
+  mkdirSync(path.dirname(roleFile), { recursive: true });
+  writeFileSync(roleFile, name);
+}
 
 function checkCommand(command) {
   let dir = cwd;
@@ -39,6 +60,8 @@ function checkCommand(command) {
 
     if (['cd', 'set-location', 'pushd', 'push-location'].includes(name) && words[1]) {
       dir = path.resolve(dir, norm(words[1]));
+    } else if (name === 'node' && /(^|\/)\.claude\/hooks\/role\.mjs$/.test(norm(words[1] ?? ''))) {
+      registerRole(words[2]);
     } else if (name === 'gh') {
       checkGh(words.slice(1).join(' '));
     } else if (name === 'git') {
@@ -86,7 +109,7 @@ function checkGit(words, dir) {
 
 function checkPath(file) {
   const full = norm(path.resolve(cwd, norm(file)));
-  const project = norm(process.env.CLAUDE_PROJECT_DIR ?? cwd);
+  const project = norm(projectDir);
   const within = (re) => re.test(full);
   const inProject = full.toLowerCase().startsWith(project.toLowerCase() + '/');
   const rel = inProject ? full.slice(project.length + 1) : '';

@@ -1,0 +1,4 @@
+# 由 screener/build-fixtures.ts 產生，不要手改
+year_month,leading,coincident,lagging,score,light
+2026-09,100,100,100,27,綠
+2026-10,100,100,100,27,綠

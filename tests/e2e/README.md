@@ -2,6 +2,8 @@
 
 冒煙測試：開首頁 → 搜尋並加入自選股（2454）→ 看到評分卡。只對 QA 的 Docker 環境執行，不進 GitHub CI。
 
+需求 003 的驗收測試在 [screener/](screener/README.md)，用另一份設定檔執行，不影響這裡的冒煙測試。
+
 ## 安裝
 
 ```powershell

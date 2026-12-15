@@ -18,9 +18,9 @@ test('A1、A2 真實資料', async () => {
   const list = await fetchSignals();
   const day = list.dataDate!;
 
-  // 普通股：1～9 開頭的四位數字；收盤價不是數字代表當天沒有成交
+  // 普通股：1～9 開頭的四位數字，91 開頭的是存託憑證；收盤價不是數字代表當天沒有成交
   const count = (rows: string[][], close: number) =>
-    rows.filter((r) => /^[1-9]\d{3}$/.test(r[0].trim()) && /\d/.test(r[close])).length;
+    rows.filter((r) => /^(?!91)[1-9]\d{3}$/.test(r[0].trim()) && /\d/.test(r[close])).length;
   const twse = await json(`https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=${day.replaceAll('-', '')}&type=ALLBUT0999&response=json`);
   const tpex = await json(`https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=${day.replaceAll('-', '/')}&type=EW&response=json`);
   const table = twse.tables.find((t) => t.title?.includes('每日收盤行情'))!;
@@ -28,6 +28,10 @@ test('A1、A2 真實資料', async () => {
     TWSE: count(table.data!, table.fields!.indexOf('收盤價')),
     TPEX: count(tpex.tables[0].data!, tpex.tables[0].fields!.findIndex((f) => f.trim() === '收盤')),
   });
+
+  // 用證券名稱再查一次：代號規則若漏掉存託憑證，這裡會發現
+  const receipts = table.data!.filter((r) => /^[1-9]\d{3}$/.test(r[0].trim()) && /DR$/.test(r[1].trim())).map((r) => r[0].trim());
+  expect(receipts.filter((c) => !c.startsWith('91')), '不是 91 開頭的存託憑證').toEqual([]);
 
   const signals = [...list.long, ...list.short].slice(0, 5);
   expect(signals.length, '入選的不到 5 檔，其餘改用人工抽查').toBeGreaterThan(0);

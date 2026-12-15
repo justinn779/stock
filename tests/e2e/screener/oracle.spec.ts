@@ -6,7 +6,7 @@ const o = new Oracle();
 const codes = (day: string, d: Direction, limit?: number) => o.picks(day, d, limit).map((p) => p.code);
 
 test('門檻、檔數上限、排序', () => {
-  expect(codes('2026-12-11', 'LONG', 99)).toEqual(['9105', '8069', '6182', '3008', '4904', '1216', '1229']);
+  expect(codes('2026-12-11', 'LONG', 99)).toEqual(['9802', '8069', '6182', '3008', '4904', '1216', '1229']);
   expect(codes('2026-12-11', 'SHORT', 99)).toEqual(['2603', '5483']);
   expect(codes('2026-12-14', 'LONG', 99)).toEqual([]);
   expect(codes('2026-12-14', 'SHORT', 99)).toEqual(['9921', '8299', '6488', '2615', '3711', '1301', '1303']);
@@ -20,6 +20,12 @@ test('門檻、檔數上限、排序', () => {
   expect(o.score('1402', '2026-12-14').short).toBe(0.3);
   expect(o.eligible('2026-12-11')).toContain('2610');
   expect(o.eligible('2026-12-14')).toContain('1402');
+});
+
+test('存託憑證不是普通股', () => {
+  const day = '2026-12-11', { short, mid } = o.score('9105', day);
+  expect([short, mid >= 0.4]).toEqual([0.6334, true]); // 誤當普通股就會入選
+  for (const list of [o.scanned(day), o.eligible(day), codes(day, 'LONG', 99)]) expect(list).not.toContain('9105');
 });
 
 test('F4 排除', () => {
@@ -37,7 +43,7 @@ test('預計漲跌幅、目標、到達時間與結果', () => {
     return [p.code, +p.expectedMovePct.toFixed(8), r.targetPrice, r.stopPrice, r.targetHitAt, r.stopHitAt, r.undeterminedReason ?? r.status];
   });
   expect(row('2026-12-11', 'LONG')).toEqual([
-    ['9105', 2, 103.02, 98.98, '09:42', '11:00', 'SUCCESS'],
+    ['9802', 2, 103.02, 98.98, '09:42', '11:00', 'SUCCESS'],
     ['8069', 2, 102, 98, '12:30', '10:05', 'FAILED'],
     ['6182', 1.5, 50.75, 49.25, '10:15', '10:15', 'FAILED'],
     // ATR = 56.03 ÷ 14，漲跌幅 2.00107142…%，開盤 1000 → 1020.0107；先四捨五入到 4 位會變成 1020.0110

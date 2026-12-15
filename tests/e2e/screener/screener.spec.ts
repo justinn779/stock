@@ -140,7 +140,7 @@ test('A5、A6、A10～A12 隔天的結果', async ({ page }) => {
   // 查詢參數
   const old = await get<SignalList>('/api/screener/signals?date=2026-12-11');
   expect(old.status).toBe(200);
-  expect(old.body.long.map((s) => s.code)).toEqual(['9105', '8069', '6182', '3008', '4904']);
+  expect(old.body.long.map((s) => s.code)).toEqual(['9802', '8069', '6182', '3008', '4904']);
   expect(await codesOf('/api/screener/signals?date=2026-12-10')).toMatchObject({ status: 404, body: { code: 'SIGNALS_NOT_FOUND' } });
   for (const url of ['signals?date=abc', 'predictions?direction=UP', 'predictions?page=-1', 'predictions?size=101', 'performance?direction=UP']) {
     expect(await codesOf(`/api/screener/${url}`), url).toMatchObject({ status: 400, body: { code: 'INVALID_PARAMETER' } });

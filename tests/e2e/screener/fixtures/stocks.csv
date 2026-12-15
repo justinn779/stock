@@ -1,6 +1,6 @@
 # 由 screener/build-fixtures.ts 產生，不要手改
 code,name,exchange
-9105,測多一,TWSE
+9802,測多一,TWSE
 8069,測多二,TPEX
 6182,測多三,TPEX
 4904,測多五,TWSE
@@ -46,3 +46,4 @@ code,name,exchange
 2881A,富邦特,TWSE
 910322,康師傅-DR,TWSE
 006201,元大富櫃50,TPEX
+9105,泰金寶-DR,TWSE

@@ -35,7 +35,7 @@ interface Case {
 
 const CASES: Case[] = [
   // ---- 12/11 偏多：7 檔符合，只取 5 檔。代號順序和法人股數順序都刻意和正確答案相反 ----
-  { code: '9105', name: '測多一', ex: 'TWSE', day: A, pattern: 'up', ratio: 0.001, yoy: 20, why: '中期分數最高，法人比例卻最低 → 第 1',
+  { code: '9802', name: '測多一', ex: 'TWSE', day: A, pattern: 'up', ratio: 0.001, yoy: 20, why: '中期分數最高，法人比例卻最低 → 第 1',
     next: { open: 101, close: 101, minutes: [['09:42', 102.2, 100], ['11:00', 100, 97.5]] } }, // 先目標後停損 → 成功
   { code: '8069', name: '測多二', ex: 'TPEX', day: A, pattern: 'up', ratio: 0.05, yoy: 10, amount: 50_000_000, why: '20 日均額剛好 5,000 萬；法人比例最高 → 第 2',
     next: { open: 100, close: 99, minutes: [['10:05', 100, 97.8], ['12:30', 102.5, 99]] } }, // 先停損後目標 → 失敗
@@ -98,9 +98,11 @@ const IDLE: [code: string, name: string, ex: 'TWSE' | 'TPEX', skew: 1 | -1, amou
   // 上櫃檔數太少的話，6182 上市前少一檔就達到「少 10% 以上」，會被當成資料不完整
   ...['4105', '4107', '4111', '4113', '4114', '4116'].map((c): [string, string, 'TPEX', 1, number] => [c, `測低量${c}`, 'TPEX', 1, 3_000_000]),
 ];
+// 四碼的存託憑證（91 開頭）。12/11 若誤當普通股，會以中期分數最高排進偏多，也會改變對照組
+const TDR = '9105';
 // 都不是普通股，成交金額與漲勢再好也不能掃描到
 const NOT_COMMON: [string, string, 'TWSE' | 'TPEX'][] = [['0050', '元大台灣50', 'TWSE'], ['00679B', '元大美債20年', 'TPEX'],
-  ['2881A', '富邦特', 'TWSE'], ['910322', '康師傅-DR', 'TWSE'], ['006201', '元大富櫃50', 'TPEX']];
+  ['2881A', '富邦特', 'TWSE'], ['910322', '康師傅-DR', 'TWSE'], ['006201', '元大富櫃50', 'TPEX'], [TDR, '泰金寶-DR', 'TWSE']];
 
 interface Bar { o: number; h: number; l: number; c: number; amount: number }
 const r2 = (x: number) => Math.round(x * 100 + 1e-6) / 100;
@@ -204,7 +206,7 @@ write('prices', 'date,code,open,high,low,close,volume,amount,step', priceRows);
 write('institutional', 'date,code,foreign,trust,dealer', inst);
 write('margin', 'date,code,margin,margin_prev,short,short_prev', stocks.map(([c]) => `${all},${c},5000,5010,10,10`));
 write('valuation', 'date,code,pe,yield,pb', stocks.map(([c]) => `${all},${c},15,3,1.5`));
-write('revenue', 'year_month,code,revenue,mom,yoy', [...CASES.map((x) => [x.code, x.yoy]), ...idle.map(([c]) => [c, 0])]
+write('revenue', 'year_month,code,revenue,mom,yoy', [...CASES.map((x) => [x.code, x.yoy]), ...idle.map(([c]) => [c, 0]), [TDR, 40]]
   .map(([c, yoy]) => `2026-11,${c},1000000,0,${yoy}`));
 write('macro', 'year_month,leading,coincident,lagging,score,light', ['2026-09,100,100,100,27,綠', '2026-10,100,100,100,27,綠']);
 write('minutes', 'date,code,time,open,high,low,close', minutes);

@@ -138,7 +138,7 @@ export class Oracle {
 
   /** 普通股：1～9 開頭的四位數字，且當天有收盤價。 */
   scanned(day: string): string[] {
-    return [...this.stocks.keys()].filter((c) => /^[1-9]\d{3}$/.test(c) && this.bars.get(c)?.has(day)).sort();
+    return [...this.stocks.keys()].filter((c) => /^(?!91)[1-9]\d{3}$/.test(c) && this.bars.get(c)?.has(day)).sort();
   }
 
   eligible(day: string): string[] {

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Claude Code 狀態列腳本。顯示目前用量，並在用量跨過門檻時推播 Telegram 通知。
 

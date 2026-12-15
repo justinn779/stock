@@ -1,6 +1,6 @@
 ---
 name: Bug
-about: QA 驗收或任何人發現的錯誤
+about: 不屬於進行中需求的錯誤（進行中需求的問題由 QA 寫在 Fix.md）
 title: "[Bug] "
 labels: []
 ---
@@ -26,12 +26,6 @@ labels: []
 ## 截圖/紀錄
 
 {{貼截圖或錯誤訊息}}
-
-## 驗收輪數
-
-<!-- 標對應標籤：round-1 / round-2 / round-3；第 3 輪仍未修好要加 escalated 標籤並 @ PM -->
-
-目前第幾輪：{{round-1 / round-2 / round-3}}
 
 ## 對應 Issue/PR
 

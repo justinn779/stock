@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   所有 agent 共用的 Telegram 推播腳本。
 

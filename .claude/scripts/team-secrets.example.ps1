@@ -1,4 +1,4 @@
-<#
+﻿<#
   範本檔案。複製成 .claude/scripts/team-secrets.ps1（記得加進 .gitignore，
   不要把真實 token 提交進版控），填入團隊專用 Telegram Bot 的憑證。
 

@@ -1,6 +1,7 @@
 // 執行：node --test .claude/hooks/guard.test.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -88,3 +89,18 @@ for (const [agent_type, file_path, expected] of files) {
     assert.equal(run('Write', { file_path }, { agent_type }), expected);
   });
 }
+
+test('角色視窗登記後，依登記的角色限制；其他 session 不受影響', () => {
+  const session_id = `test-${process.pid}`;
+  const file_path = `${stock}/tests/e2e/a.ts`;
+  try {
+    assert.equal(run('Write', { file_path }, { session_id }), 'allow');
+    assert.equal(run('Bash', { command: 'cd /d/x 2>/dev/null || cd D:/x; node .claude/hooks/role.mjs front; echo "EXIT=$?"' }, { session_id }), 'allow');
+    assert.equal(run('Write', { file_path }, { session_id }), 'deny');
+    assert.equal(run('Write', { file_path: `${stock}/frontend/a.ts` }, { session_id }), 'allow');
+    assert.equal(run('Write', { file_path }, { session_id: `${session_id}-other` }), 'allow');
+    assert.equal(run('Bash', { command: 'node .claude/hooks/role.mjs boss' }, { session_id }), 'deny');
+  } finally {
+    rmSync(`${stock}/.claude/team-roles/${session_id}`, { force: true });
+  }
+});

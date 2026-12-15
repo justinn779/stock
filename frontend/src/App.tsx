@@ -32,6 +32,7 @@ import { FundamentalChipTabs } from './components/FundamentalChipTabs';
 import { GlobalSearch } from './components/GlobalSearch';
 import { MacroSection } from './components/MacroSection';
 import { ScorePanel } from './components/ScorePanel';
+import { ScreenerPanel } from './components/ScreenerPanel';
 import { SettingsPopover } from './components/SettingsPopover';
 import { SmartOrderPanel } from './components/SmartOrderPanel';
 import { StockHeader } from './components/StockHeader';
@@ -351,6 +352,8 @@ function App() {
             />
             <ScorePanel score={standardScore} loading={initialLoading} status={status.score} />
           </div>
+
+          <ScreenerPanel trackedSymbols={trackedSymbols} onSelect={setSelectedSymbol} onAdd={handleAdd} />
 
           <div className="grid">
             <FundamentalChipTabs

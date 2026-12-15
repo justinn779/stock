@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useColorConvention } from '../hooks/useColorConvention';
+import { DIMENSION_LABEL } from '../dimensionLabels';
 import type { StandardScore } from '../types';
 import { BarsIcon, LinkIcon, ShuffleIcon, TrendIcon } from './Icons';
 import { SkeletonLines } from './Skeleton';
@@ -15,13 +16,6 @@ type Horizon = 'SHORT' | 'MID' | 'LONG';
 
 const HORIZON_LABEL: Record<Horizon, string> = { SHORT: '短期', MID: '中期', LONG: '長期' };
 const ACTION_LABEL: Record<string, string> = { BUY: '偏多', SELL: '偏空', HOLD: '中性' };
-
-const DIMENSION_LABEL: Record<string, string> = {
-  TECHNICAL: '技術面',
-  CHIP: '籌碼面',
-  FUNDAMENTAL: '基本面',
-  MACRO: '總經面',
-};
 
 const DIMENSION_ICON: Record<string, typeof TrendIcon> = {
   TECHNICAL: TrendIcon,

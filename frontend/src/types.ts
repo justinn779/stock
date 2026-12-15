@@ -214,3 +214,99 @@ export interface TelegramStatus {
   bound: boolean;
   boundCount: number;
 }
+
+// ---------- 每日訊號篩選（api.md v1 Screener） ----------
+
+export type ScreenerDirection = 'LONG' | 'SHORT';
+
+export type ScreenerRunStatus = 'RUNNING' | 'COMPLETED' | 'NON_TRADING_DAY' | 'WAITING_SOURCE' | 'EXPIRED' | 'FAILED';
+
+export interface ScreenerSignal {
+  rank: number;
+  code: string;
+  name: string;
+  market: 'TW';
+  exchange: 'TWSE' | 'TPEX';
+  direction: ScreenerDirection;
+  close: number;
+  shortScore: number;
+  midScore: number;
+  dimensions: DimensionScore[];
+  expectedMovePct: number;
+}
+
+export interface SignalList {
+  dataDate: string | null;
+  completedAt: string | null;
+  strategyVersion: string | null;
+  scannedCount: number;
+  scannedByMarket: { TWSE: number; TPEX: number };
+  eligibleCount: number;
+  long: ScreenerSignal[];
+  short: ScreenerSignal[];
+  lastRun: { status: ScreenerRunStatus; dataDate: string; finishedAt: string | null } | null;
+  disclaimer: string;
+}
+
+export type PredictionStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'MISSED' | 'UNDETERMINED';
+
+export type UndeterminedReason = 'NO_TRADE' | 'MINUTE_DATA_MISSING' | 'MINUTE_DATA_MISMATCH';
+
+export interface Prediction {
+  dataDate: string;
+  direction: ScreenerDirection;
+  rank: number;
+  code: string;
+  name: string;
+  exchange: 'TWSE' | 'TPEX';
+  strategyVersion: string;
+  signalClose: number;
+  expectedMovePct: number;
+  status: PredictionStatus;
+  undeterminedReason: UndeterminedReason | null;
+  outcomeDate: string | null;
+  open: number | null;
+  targetPrice: number | null;
+  stopPrice: number | null;
+  high: number | null;
+  low: number | null;
+  close: number | null;
+  targetHitAt: string | null;
+  stopHitAt: string | null;
+  openToClosePct: number | null;
+}
+
+export interface PredictionPage {
+  items: Prediction[];
+  page: number;
+  size: number;
+  totalItems: number;
+  totalPages: number;
+}
+
+export interface ScreenerStats {
+  success: number;
+  failed: number;
+  missed: number;
+  undetermined: number;
+  pending: number;
+  successRate: number | null;
+  avgDirectionalChangePct: number | null;
+  dailyHitRate: number | null;
+  controlHitRate: number | null;
+  dailyHitSample: number;
+  controlSample: number;
+}
+
+export interface ScreenerPerformance {
+  summary: ScreenerStats;
+  daily: {
+    dataDate: string;
+    outcomeDate: string | null;
+    direction: ScreenerDirection;
+    strategyVersion: string;
+    stats: ScreenerStats;
+  }[];
+  strategyVersions: string[];
+  disclaimer: string;
+}

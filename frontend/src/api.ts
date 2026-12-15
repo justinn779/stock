@@ -4,9 +4,13 @@ import type {
   FundamentalMetric,
   IndicatorCatalogEntry,
   MacroIndicator,
+  PredictionPage,
   PriceHistoryBar,
   QuoteSummary,
   Recommendation,
+  ScreenerDirection,
+  ScreenerPerformance,
+  SignalList,
   SmartOrderCondition,
   SmartOrderRule,
   SmartOrderTriggerLog,
@@ -218,4 +222,30 @@ export function fetchSmartOrderTriggers(ruleId?: number): Promise<SmartOrderTrig
 
 export function fetchTelegramStatus(): Promise<TelegramStatus> {
   return getJson('/api/smart-order/telegram/status');
+}
+
+export interface ScreenerFilter {
+  direction?: ScreenerDirection;
+  strategyVersion?: string;
+}
+
+function screenerQuery(params: Record<string, string | number | undefined>): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') query.set(key, String(value));
+  }
+  const text = query.toString();
+  return text ? `?${text}` : '';
+}
+
+export function fetchScreenerSignals(): Promise<SignalList> {
+  return getJson('/api/screener/signals');
+}
+
+export function fetchScreenerPredictions(filter: ScreenerFilter, page: number, size: number): Promise<PredictionPage> {
+  return getJson(`/api/screener/predictions${screenerQuery({ ...filter, page, size })}`);
+}
+
+export function fetchScreenerPerformance(filter: ScreenerFilter): Promise<ScreenerPerformance> {
+  return getJson(`/api/screener/performance${screenerQuery({ ...filter })}`);
 }

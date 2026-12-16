@@ -4,6 +4,7 @@ import type { SignalList, SymbolRef, TrackedSymbol } from '../types';
 import { TrendIcon } from './Icons';
 import { ScreenerPredictions } from './ScreenerPredictions';
 import { ScreenerSignals } from './ScreenerSignals';
+import { ScreenerStrategy } from './ScreenerStrategy';
 
 // 清單一天只變一次，不需要跟著首頁的 30 秒更新頻率。
 const SIGNALS_REFRESH_MS = 10 * 60_000;
@@ -11,6 +12,7 @@ const SIGNALS_REFRESH_MS = 10 * 60_000;
 const TABS = [
   { key: 'signals', label: '今日訊號' },
   { key: 'predictions', label: '預測紀錄' },
+  { key: 'strategy', label: '策略' },
 ] as const;
 
 type TabKey = (typeof TABS)[number]['key'];
@@ -79,8 +81,10 @@ export function ScreenerPanel({ trackedSymbols, onSelect, onAdd }: Props) {
           onSelect={onSelect}
           onAdd={onAdd}
         />
-      ) : (
+      ) : tab === 'predictions' ? (
         <ScreenerPredictions />
+      ) : (
+        <ScreenerStrategy />
       )}
     </div>
   );

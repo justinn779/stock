@@ -310,3 +310,109 @@ export interface ScreenerPerformance {
   strategyVersions: string[];
   disclaimer: string;
 }
+
+// ---------- 策略版本與每週調整（api.md v2 Strategy） ----------
+
+export interface StrategyParams {
+  rsiWeight: number;
+  macdWeight: number;
+  ma5Weight: number;
+  technicalWeight: number;
+  chipWeight: number;
+  entryThreshold: number;
+}
+
+export type ActivationSource = 'INITIAL' | 'AUTO_ADOPT' | 'AUTO_ROLLBACK' | 'MANUAL';
+
+export interface StrategyActivation {
+  activatedAt: string;
+  deactivatedAt: string | null;
+  source: ActivationSource;
+  previousVersion: string | null;
+}
+
+export interface BacktestStats {
+  from: string;
+  to: string;
+  lastOutcomeDate: string;
+  signalDays: number;
+  trades: number;
+  success: number;
+  failed: number;
+  missed: number;
+  excluded: number;
+  successRate: number | null;
+  avgNetReturnPct: number | null;
+  maxDrawdownPct: number;
+  controlSuccessRate: number | null;
+  controlAvgNetReturnPct: number | null;
+  controlSample: number;
+}
+
+export interface StrategyBacktest {
+  runId: number;
+  dataDate: string;
+  full: BacktestStats;
+  validation: BacktestStats;
+  notes: string[];
+}
+
+export interface StrategyVersion {
+  version: string;
+  basedOn: string | null;
+  changeSummary: string | null;
+  params: StrategyParams;
+  activations: StrategyActivation[];
+  backtest: StrategyBacktest | null;
+  live: ScreenerStats;
+}
+
+export interface StrategyOverview {
+  activeVersion: string;
+  autoUpdateEnabled: boolean;
+  versions: StrategyVersion[];
+  disclaimer: string;
+}
+
+export type TuningDecision =
+  | 'ADOPTED'
+  | 'KEPT_NO_BETTER_CANDIDATE'
+  | 'KEPT_CHECK_FAILED'
+  | 'KEPT_AUTO_UPDATE_OFF'
+  | 'KEPT_CHANGED_DURING_RUN'
+  | 'INSUFFICIENT_DATA';
+
+export type TuningCheckCode = 'NET_RETURN' | 'BEATS_CONTROL' | 'DRAWDOWN' | 'MIN_TRADES';
+
+export interface TuningEvaluation {
+  version: string | null;
+  params: StrategyParams;
+  changeSummary: string | null;
+  tuning: BacktestStats;
+  validation: BacktestStats | null;
+  full: BacktestStats | null;
+}
+
+export interface TuningRun {
+  id: number;
+  dataDate: string | null;
+  status: 'RUNNING' | 'COMPLETED' | 'INTERRUPTED' | 'FAILED';
+  step: string;
+  decision: TuningDecision | null;
+  adoptedVersion: string | null;
+  candidatesTested: number;
+  current: TuningEvaluation | null;
+  candidate: TuningEvaluation | null;
+  checks: { code: TuningCheckCode; passed: boolean; candidateValue: number | null; referenceValue: number | null }[];
+  settings: {
+    backtestDays: number;
+    validationDays: number;
+    minTuningTrades: number;
+    minValidationTrades: number;
+    costPct: number;
+  };
+  notes: string[];
+  message: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+}

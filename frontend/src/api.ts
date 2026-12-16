@@ -15,8 +15,10 @@ import type {
   SmartOrderRule,
   SmartOrderTriggerLog,
   StandardScore,
+  StrategyOverview,
   TelegramStatus,
   TrackedSymbol,
+  TuningRun,
   UsChipMetric,
   UsFundamentalMetric,
   UsMacroIndicator,
@@ -248,4 +250,44 @@ export function fetchScreenerPredictions(filter: ScreenerFilter, page: number, s
 
 export function fetchScreenerPerformance(filter: ScreenerFilter): Promise<ScreenerPerformance> {
   return getJson(`/api/screener/performance${screenerQuery({ ...filter })}`);
+}
+
+// ---------- 策略（api.md v2） ----------
+
+/** 帶 HTTP 狀態碼的錯誤；訊息只含路徑與狀態，絕不放憑證或回應內容。 */
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function fetchStrategy(): Promise<StrategyOverview> {
+  return getJson('/api/strategy');
+}
+
+export function fetchTuningRuns(limit = 12): Promise<TuningRun[]> {
+  return getJson(`/api/strategy/tuning-runs?limit=${limit}`);
+}
+
+async function postWithAdminCredential<T>(path: string, body: unknown, credential: string): Promise<T> {
+  const res = await fetchWithTimeout(`${BASE_URL}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${credential}` },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    throw new ApiError(res.status, `${path} 失敗：HTTP ${res.status}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export function setActiveStrategy(version: string, credential: string): Promise<StrategyOverview> {
+  return postWithAdminCredential('/api/strategy/active', { version }, credential);
+}
+
+export function setStrategyAutoUpdate(enabled: boolean, credential: string): Promise<StrategyOverview> {
+  return postWithAdminCredential('/api/strategy/auto-update', { enabled }, credential);
 }

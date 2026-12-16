@@ -118,6 +118,22 @@ describe('ScreenerPanel', () => {
     expect(screen.queryByText('資料可能已過期')).not.toBeInTheDocument();
   });
 
+  it('顯示使用的策略版本；不是 v1 時說明分數可能和個股評分不同', async () => {
+    const { unmount } = render(
+      <ColorConventionProvider>
+        <ScreenerPanel trackedSymbols={[]} onSelect={vi.fn()} onAdd={vi.fn()} />
+      </ColorConventionProvider>,
+    );
+    expect(await screen.findByText('策略版本 v1')).toBeInTheDocument();
+    expect(screen.queryByText(/可能和個股評分不同/)).not.toBeInTheDocument();
+    unmount();
+
+    vi.mocked(fetchScreenerSignals).mockResolvedValue(signalList({ strategyVersion: 'v3' }));
+    renderPanel();
+    expect(await screen.findByText('策略版本 v3')).toBeInTheDocument();
+    expect(screen.getByText('依策略 v3 計算，可能和個股評分不同')).toBeInTheDocument();
+  });
+
   it('點選未追蹤的標的會加入自選股', async () => {
     const { onAdd, onSelect } = renderPanel();
     await userEvent.click(await screen.findByRole('button', { name: /台積電/ }));

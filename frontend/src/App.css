@@ -474,7 +474,7 @@ button:disabled {
 .watchlist-row-main {
   flex: 1;
   display: grid;
-  grid-template-columns: auto 1fr 56px auto auto;
+  grid-template-columns: auto minmax(0, 1fr) 56px auto;
   align-items: center;
   gap: 8px;
   background: none;
@@ -497,10 +497,27 @@ button:disabled {
   line-height: 1.3;
 }
 
+.watchlist-row-name .symbol-main,
+.watchlist-row-name .symbol-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .watchlist-row-spark {
   width: 56px;
   height: 24px;
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+/* 價格與漲跌幅疊成一欄，名稱欄才不會被擠成直排 */
+.watchlist-row-quote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 64px;
+  line-height: 1.3;
 }
 
 .watchlist-row-price {
@@ -510,7 +527,6 @@ button:disabled {
 
 .watchlist-row-change {
   font-size: 12px;
-  min-width: 56px;
   text-align: right;
 }
 
@@ -562,7 +578,7 @@ button:disabled {
     flex: 0 0 auto;
   }
   .watchlist-row-main {
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     min-width: 168px;
   }
   .watchlist-row-spark {
@@ -1660,4 +1676,179 @@ button:disabled {
   margin-top: var(--space-3);
   font-size: 11px;
   color: var(--text-weak);
+}
+
+/* ---------- 策略分頁 ---------- */
+
+.strategy-section {
+  margin-top: var(--space-4);
+}
+
+.strategy-section h3,
+.strategy-section h4,
+.strategy-version h4,
+.strategy-backtest-block h4 {
+  font-size: 13px;
+  margin: 0 0 var(--space-2);
+  color: var(--text-primary);
+}
+
+.strategy-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.strategy-heading h3,
+.strategy-heading h4 {
+  margin: 0;
+}
+
+.strategy-version-name {
+  color: var(--accent-blue);
+}
+
+.strategy-auto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.strategy-secondary-button {
+  background: var(--bg-inset);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+}
+
+.strategy-secondary-button:disabled {
+  background: var(--bg-inset);
+}
+
+.strategy-version {
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-cell);
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.strategy-active-tag {
+  margin-left: var(--space-2);
+  color: var(--accent-blue);
+  border-color: var(--accent-blue);
+}
+
+.strategy-params {
+  margin: var(--space-2) 0;
+}
+
+.strategy-changed {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--warning);
+}
+
+.strategy-backtest-grid,
+.strategy-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.strategy-backtest-block {
+  min-width: 0;
+  margin-bottom: var(--space-3);
+}
+
+@media (max-width: 767px) {
+  .strategy-backtest-grid,
+  .strategy-compare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.strategy-notes,
+.strategy-activations,
+.strategy-checks {
+  list-style: none;
+  font-size: 12px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: var(--space-2) 0;
+}
+
+.strategy-checks li strong {
+  color: var(--text-primary);
+}
+
+.strategy-decision {
+  font-size: 14px;
+  margin-bottom: var(--space-1);
+}
+
+.strategy-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.strategy-dialog {
+  width: 100%;
+  max-width: 420px;
+  max-height: 100%;
+  overflow-y: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.strategy-dialog h3 {
+  font-size: 15px;
+}
+
+.strategy-dialog-body {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.strategy-dialog-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-weak);
+}
+
+.strategy-dialog-error {
+  font-size: 12px;
+  color: var(--warning);
+}
+
+.strategy-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.strategy-backtest-grid {
+  margin-top: var(--space-2);
 }

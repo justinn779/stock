@@ -193,9 +193,11 @@ function WatchlistRow({
           </span>
         </span>
         <span className="watchlist-row-spark">{series && <Sparkline values={series} />}</span>
-        <span className="watchlist-row-price tabular-nums">{price !== null ? price.toFixed(2) : '—'}</span>
-        <span className="watchlist-row-change tabular-nums" style={{ color: changeColor }}>
-          {changePct !== null ? `${changePct >= 0 ? '+' : ''}${changePct.toFixed(2)}%` : '—'}
+        <span className="watchlist-row-quote">
+          <span className="watchlist-row-price tabular-nums">{price !== null ? price.toFixed(2) : '—'}</span>
+          <span className="watchlist-row-change tabular-nums" style={{ color: changeColor }}>
+            {changePct !== null ? `${changePct >= 0 ? '+' : ''}${changePct.toFixed(2)}%` : '—'}
+          </span>
         </span>
       </button>
       <div className="watchlist-row-menu" ref={menuRef}>

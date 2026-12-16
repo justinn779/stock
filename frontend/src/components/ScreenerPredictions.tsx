@@ -122,9 +122,9 @@ export function ScreenerPredictions() {
   );
 }
 
-function Summary({ stats }: { stats: ScreenerStats }) {
+export function Summary({ stats, label = '累計成效' }: { stats: ScreenerStats; label?: string }) {
   return (
-    <section className="screener-summary" aria-label="累計成效">
+    <section className="screener-summary" aria-label={label}>
       <dl className="screener-fields">
         <Field label="成功率" value={formatPct(stats.successRate)} />
         <Field label="成功" value={stats.success} />

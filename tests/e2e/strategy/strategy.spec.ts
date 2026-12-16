@@ -83,12 +83,14 @@ test.describe('換上新版本、手動退回、管理憑證、畫面', () => {
   test('D12 一則通知，重複觸發不重跑也不重送', async () => {
     await expect.poll(async () => (await strategyMessages()).length, { timeout: 60_000 }).toBe(1);
     checkAdoptMessage((await strategyMessages())[0].text, expected, (await overview()).disclaimer);
+    setTime('2026-12-13T14:17'); // 週日的備援觸發
     for (let i = 0; i < 2; i++) {
       const again = await post<TuningRun>('/api/strategy/tuning-runs', undefined, auth);
       expect([again.status, again.body.id], '同一個資料日已完成').toEqual([200, tuned.id]);
     }
     await new Promise((r) => setTimeout(r, 5_000));
     expect(await strategyMessages()).toHaveLength(1);
+    expect((await get<TuningRun[]>('/api/strategy/tuning-runs')).body.map((r) => r.id), '沒有新的執行紀錄').toEqual([tuned.id]);
     expect((await overview()).activeVersion).toBe('v2');
     await checkList(b.oracle, FRIDAY, V1, 'v1'); // 已發布的清單不變
     await noSecrets();

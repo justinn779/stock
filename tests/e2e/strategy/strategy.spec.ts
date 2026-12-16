@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { checkLayout, open, VIEWPORTS } from '../screener/checks.ts';
-import { auth, BASE, get, run, setFaults, setTime, trigger, type Run } from '../screener/env.ts';
+import { auth, BASE, get, requestCounts, run, setFaults, setTime, trigger, type Run } from '../screener/env.ts';
 import { ADMIN, admin, allTrades, checkAdoptMessage, checkList, checkStrategyPage, checkTrades, checkTuning, noSecrets, openStrategy,
   overview, post, runDaily, sameParams, setActive, setAuto, start, strategyMessages, tuneNow, waitTuning, type TuningRun } from './checks.ts';
 import { at, build, FRIDAY, SETTINGS, write, type Built, type Variant } from './fixtures.ts';
@@ -329,9 +329,10 @@ test.describe('D14、D15 不影響每日選股；中斷與等待重試', () => {
     await runDaily(thursday);
     setTime(SATURDAY); // 週五的清單還沒做
 
-    // 只有回測才需要的舊資料沒有回應 → 調整停在補歷史
+    // 只有回測才需要的舊資料沒有回應 → 調整停在補歷史。
+    // 每日選股則停在景氣資料：調整不用這個來源，兩邊不會互相等待
     const old = at(FRIDAY, -190);
-    await setFaults([{ source: 'TWSE_PRICE', date: old, mode: 'timeout' }, { source: 'TPEX_PRICE', date: FRIDAY, mode: 'timeout' }]);
+    await setFaults([{ source: 'TWSE_PRICE', date: old, mode: 'timeout' }, { source: 'MACRO', mode: 'timeout' }]);
     const tuning = await post<TuningRun>('/api/strategy/tuning-runs', undefined, auth);
     expect([tuning.status, tuning.body.status]).toEqual([202, 'RUNNING']);
     await new Promise((r) => setTimeout(r, 3_000));
@@ -340,7 +341,7 @@ test.describe('D14、D15 不影響每日選股；中斷與等待重試', () => {
     expect(daily).toMatchObject({ status: 'RUNNING', dataDate: FRIDAY });
     expect(Date.now() - asked, '每日選股的觸發不能等調整結束').toBeLessThan(5_000);
     expect(await post('/api/strategy/tuning-runs', undefined, auth), '每日選股執行中').toMatchObject({ status: 409, body: { code: 'SCREENER_PRIORITY' } });
-    await setFaults([{ source: 'TPEX_PRICE', date: FRIDAY, mode: 'timeout' }]);
+    await setFaults([{ source: 'MACRO', mode: 'timeout' }]);
     expect(await waitTuning(tuning.body.id, 90_000)).toMatchObject({ status: 'INTERRUPTED', decision: null });
     await setFaults([]);
     expect(await run()).toMatchObject({ id: daily.id, dataDate: FRIDAY, status: 'COMPLETED' });
@@ -399,9 +400,10 @@ test.describe('D14、D15 不影響每日選股；中斷與等待重試', () => {
         expect((await get<Run>(`/api/screener/runs/${started.id}`, auth)).body.status, '測試當下每日選股要還在等待').toBe('RUNNING');
       };
       await refresh('TWSE_PRICE');
-      const before = (await get<Run>(`/api/screener/runs/${started.id}`, auth)).body.step;
+      const asked = async () => (await requestCounts())['/twse/rwd/zh/fund/T86'] ?? 0;
+      const before = await asked(); // 股價和法人是同一個步驟，所以看來源有沒有收到請求
       await setFaults([{ source: 'TWSE_INSTITUTIONAL', date: day, mode: 'error' }]);
-      await expect.poll(async () => (await get<Run>(`/api/screener/runs/${started.id}`, auth)).body.step, { timeout: 90_000 }).not.toBe(before);
+      await expect.poll(asked, { timeout: 90_000 }).toBeGreaterThan(before);
       await refresh('TWSE_INSTITUTIONAL');
       await setFaults([]);
       expect(await run(600_000)).toMatchObject({ id: started.id, status: 'COMPLETED' });

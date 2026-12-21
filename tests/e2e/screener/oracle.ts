@@ -65,7 +65,8 @@ export function technical(all: number[]): { short: number; mid: number; signals:
   const changes = c.slice(-15).map((v, i, a) => (i ? v - a[i - 1] : 0)).slice(1);
   const gain = changes.filter((x) => x > 0).reduce((a, b) => a + b, 0);
   const loss = -changes.filter((x) => x < 0).reduce((a, b) => a + b, 0);
-  const rsi = loss === 0 ? (gain === 0 ? 50 : 100) : 100 - 100 / (1 + gain / loss);
+  // 先四捨五入到 4 位再和 30、70 比較（004 back.md），否則剛好 30 會因浮點誤差被當成超賣
+  const rsi = roundAway(loss === 0 ? (gain === 0 ? 50 : 100) : 100 - 100 / (1 + gain / loss), 4);
   const slow = ema(c, 26);
   const macd = ema(c, 12).map((v, i) => v - slow[i]);
   const hist = roundAway(macd[macd.length - 1] - ema(macd, 9)[macd.length - 1], 4);

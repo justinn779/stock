@@ -1,0 +1,6 @@
+# 疊在 stock-backend 的 docker-compose.qa.yml、docker-compose.qa.fixtures.yml 上，只換掉假來源的啟動程式
+services:
+  sources:
+    command: ["python", "-u", "/slow/slow-sources.py", "/fixtures", "8090"]
+    volumes:
+      - "${QA_SLOW_DIR}:/slow:ro"

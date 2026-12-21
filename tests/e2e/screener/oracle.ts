@@ -22,10 +22,10 @@ export interface Pick {
 }
 interface Minute { time: string; high: number; low: number }
 
-type Row = Record<string, string>;
+export type Row = Record<string, string>;
 
-function rows(name: string): Row[] {
-  const lines = readFileSync(path.join(FIXTURES, `${name}.csv`), 'utf8')
+function readRows(folder: string, name: string): Row[] {
+  const lines = readFileSync(path.join(folder, `${name}.csv`), 'utf8')
     .split(/\r?\n/).filter((l) => l.trim() && !l.startsWith('#'));
   const header = lines[0].split(',');
   return lines.slice(1).map((l) => {
@@ -46,11 +46,11 @@ export function weekdays(range: string, holidays: Set<string>): string[] {
   return days;
 }
 
-const roundAway = (x: number, digits: number) => {
+export const roundAway = (x: number, digits: number) => {
   const f = 10 ** digits;
   return (Math.sign(x) * Math.round(Math.abs(x) * f + 1e-7)) / f;
 };
-const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+export const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 function ema(xs: number[], n: number): number[] {
   const out = [xs[0]];
@@ -59,13 +59,14 @@ function ema(xs: number[], n: number): number[] {
 }
 
 /** 技術面短期、中期分數（四捨五入到 4 位）。closes 由舊到新，只看最近 180 筆。 */
-export function technical(all: number[]): { short: number; mid: number } {
+export function technical(all: number[]): { short: number; mid: number; signals: number[] } {
   const c = all.slice(-180);
   const last = c[c.length - 1];
   const changes = c.slice(-15).map((v, i, a) => (i ? v - a[i - 1] : 0)).slice(1);
   const gain = changes.filter((x) => x > 0).reduce((a, b) => a + b, 0);
   const loss = -changes.filter((x) => x < 0).reduce((a, b) => a + b, 0);
-  const rsi = loss === 0 ? (gain === 0 ? 50 : 100) : 100 - 100 / (1 + gain / loss);
+  // 先四捨五入到 4 位再和 30、70 比較（004 back.md），否則剛好 30 會因浮點誤差被當成超賣
+  const rsi = roundAway(loss === 0 ? (gain === 0 ? 50 : 100) : 100 - 100 / (1 + gain / loss), 4);
   const slow = ema(c, 26);
   const macd = ema(c, 12).map((v, i) => v - slow[i]);
   const hist = roundAway(macd[macd.length - 1] - ema(macd, 9)[macd.length - 1], 4);
@@ -75,11 +76,11 @@ export function technical(all: number[]): { short: number; mid: number } {
   const short = [rsi > 70 ? -1 : rsi < 30 ? 1 : 0, hist > 0 ? 1 : -1, last > ma5 ? 1 : -1];
   const mid = [ma5 > ma20 ? 1 : -1, last > ma20 ? 1 : -1,
     last >= roundAway(ma20 + 2 * sd, 4) ? -1 : last <= roundAway(ma20 - 2 * sd, 4) ? 1 : 0];
-  return { short: roundAway(mean(short), 4), mid: roundAway(mean(mid), 4) };
+  return { short: roundAway(mean(short), 4), mid: roundAway(mean(mid), 4), signals: short };
 }
 
 /** 各面向分數 × 權重，用整數運算避免浮點誤差，再四捨五入到 4 位。 */
-function combine(parts: [score: number, weightPct: number][]): number {
+export function combine(parts: [score: number, weightPct: number][]): number {
   const micro = parts.reduce((sum, [s, w]) => sum + Math.round(s * 1e4) * w, 0); // 單位 1e-6
   return (Math.sign(micro) * Math.floor((Math.abs(micro) + 50) / 100)) / 1e4;
 }
@@ -93,7 +94,9 @@ export class Oracle {
   yoy = new Map<string, number>();
   macro: { short: number; mid: number };
 
-  constructor() {
+  /** source：資料夾，或直接給每個檔案的內容（產生測試資料時用）。 */
+  constructor(source: string | ((name: string) => Row[]) = FIXTURES) {
+    const rows = (name: string) => (typeof source === 'string' ? readRows(source, name) : source(name));
     const holidays = new Set(rows('holidays').map((r) => r.date));
     for (const r of rows('stocks')) this.stocks.set(r.code, { name: r.name, exchange: r.exchange as 'TWSE' });
     const days = new Set<string>();
@@ -132,7 +135,7 @@ export class Oracle {
     this.macro = { short: momentum, mid: roundAway((momentum + Math.max(-1, Math.min(1, (27 - cur) / 11))) / 2, 4) };
   }
 
-  private series(code: string, day: string): [string, Bar][] {
+  protected series(code: string, day: string): [string, Bar][] {
     return [...(this.bars.get(code) ?? [])].filter(([d]) => d <= day).sort(([a], [b]) => a.localeCompare(b));
   }
 
@@ -193,7 +196,7 @@ export class Oracle {
     return this.days.find((d) => d > day);
   }
 
-  private prices(code: string, day: string, direction: Direction) {
+  protected prices(code: string, day: string, direction: Direction) {
     const bar = this.bars.get(code)!.get(this.nextDay(day)!);
     if (!bar) return null;
     const move = ((direction === 'LONG' ? 1 : -1) * this.movePct(code, day)) / 100;

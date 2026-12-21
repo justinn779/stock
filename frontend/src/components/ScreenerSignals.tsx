@@ -78,11 +78,17 @@ export function ScreenerSignals({ signals, loading, failed, onRetry, trackedSymb
         <>
           <p className="screener-meta">
             <span>資料日期 {dataDate}</span>
+            {signals.strategyVersion && <span>策略版本 {signals.strategyVersion}</span>}
             <span>
               掃描 {signals.scannedCount.toLocaleString('zh-TW')} 檔（上市 {signals.scannedByMarket.TWSE.toLocaleString('zh-TW')}、上櫃{' '}
               {signals.scannedByMarket.TPEX.toLocaleString('zh-TW')}）
             </span>
           </p>
+          {signals.strategyVersion && signals.strategyVersion !== 'v1' && (
+            <p className="screener-notice screener-notice-info" role="note">
+              依策略 {signals.strategyVersion} 計算，可能和個股評分不同
+            </p>
+          )}
           <div className="screener-columns">
             <SignalColumn direction="LONG" items={signals.long} tracked={tracked} addingCode={addingCode} onPick={pick} />
             <SignalColumn direction="SHORT" items={signals.short} tracked={tracked} addingCode={addingCode} onPick={pick} />

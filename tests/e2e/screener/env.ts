@@ -16,10 +16,10 @@ function script(...args: string[]) {
     { cwd: BACKEND, stdio: ['ignore', 'inherit', 'inherit'], timeout: 420_000 });
 }
 
-export function up(now: string) {
+export function up(now: string, fixtures = FIXTURES, id = '003') {
   const sha = process.env.QA_SHA256;
   if (!sha) throw new Error('請設定 QA_SHA256（PM 給的 jar SHA-256）');
-  script('-Action', 'up', '-Id', process.env.QA_ID ?? '003', '-Sha256', sha, '-Fixtures', FIXTURES, '-Now', now);
+  script('-Action', 'up', '-Id', process.env.QA_ID ?? id, '-Sha256', sha, '-Fixtures', fixtures, '-Now', now);
 }
 export const setTime = (now: string) => script('-Action', 'time', '-Now', now);
 

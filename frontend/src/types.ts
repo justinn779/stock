@@ -1,13 +1,29 @@
+export type QuoteStatus = 'OK' | 'STALE' | 'MISMATCH' | 'CLOSED' | 'NO_DATA';
+
+export type QuoteSource = 'FUGLE' | 'TWSE_MIS' | 'YAHOO' | 'ALPACA' | 'DAILY_CLOSE';
+
 export interface QuoteSummary {
   symbol: string;
   market: 'TW' | 'US';
   nameZh: string | null;
   nameEn: string | null;
-  price: number;
-  confidence: number;
-  sourceCount: number;
-  maxDeviationPct: number;
+  price: number | null;
+  change: number | null;
+  changePct: number | null;
+  referencePrice: number | null;
+  referenceType: 'EXCHANGE' | 'PREVIOUS_CLOSE' | null;
+  tradeDate: string | null;
+  ts: string | null;
+  fetchedAt: string | null;
+  source: QuoteSource | null;
+  checkSource: QuoteSource | null;
+  deviationPct: number | null;
+  status: QuoteStatus;
+}
+
+export interface QuotePoint {
   ts: string;
+  price: number;
 }
 
 export interface SignalLayer {
@@ -205,7 +221,7 @@ export interface SmartOrderTriggerLog {
   triggeredAt: string;
   stage: 'EOD' | 'INTRADAY';
   matchedConditions: SmartOrderCondition[];
-  notifyStatus: 'SENT' | 'FAILED';
+  notifyStatus: 'SENT' | 'FAILED' | 'SKIPPED';
   errorMessage: string | null;
 }
 

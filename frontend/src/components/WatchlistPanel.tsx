@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { fetchPriceHistory } from '../api';
 import { useColorConvention } from '../hooks/useColorConvention';
 import { useDismissablePopover } from '../hooks/useDismissablePopover';
+import { changeColor, quoteView, signed, type QuoteView } from '../quoteFormat';
 import type { QuoteSummary, SymbolRef, TrackedSymbol } from '../types';
 import { GlobalSearch } from './GlobalSearch';
 import { BellIcon, ChevronIcon, MoreIcon, TrashIcon } from './Icons';
@@ -13,6 +14,7 @@ type MarketFilter = 'ALL' | 'TW' | 'US';
 interface Props {
   trackedSymbols: TrackedSymbol[];
   quotes: QuoteSummary[];
+  disconnected?: boolean;
   selectedSymbol: string | null;
   onSelect: (code: string) => void;
   onAdd: (market: 'TW' | 'US', entry: SymbolRef) => void;
@@ -29,6 +31,7 @@ const POPULAR_US = ['AAPL', 'TSLA', 'NVDA'];
 export function WatchlistPanel({
   trackedSymbols,
   quotes,
+  disconnected,
   selectedSymbol,
   onSelect,
   onAdd,
@@ -123,16 +126,13 @@ export function WatchlistPanel({
             {visible.map((s) => {
               const q = quoteByCode.get(s.code);
               const series = seriesByCode[s.code];
-              const change = series && series.length >= 2 ? series[series.length - 1] - series[series.length - 2] : null;
-              const changePct = change !== null && series ? (change / series[series.length - 2]) * 100 : null;
               const isSelected = s.code === selectedSymbol;
               return (
                 <WatchlistRow
                   key={s.code}
                   symbol={s}
-                  price={q?.price ?? null}
+                  quote={quoteView(q, disconnected)}
                   series={series}
-                  changePct={changePct}
                   selected={isSelected}
                   onSelect={() => onSelect(s.code)}
                   onRemove={() => handleRemove(s)}
@@ -159,18 +159,16 @@ export function WatchlistPanel({
 
 function WatchlistRow({
   symbol,
-  price,
+  quote,
   series,
-  changePct,
   selected,
   onSelect,
   onRemove,
   showToast,
 }: {
   symbol: TrackedSymbol;
-  price: number | null;
+  quote: QuoteView;
   series?: number[];
-  changePct: number | null;
   selected: boolean;
   onSelect: () => void;
   onRemove: () => void;
@@ -179,8 +177,7 @@ function WatchlistRow({
   const { colors } = useColorConvention();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useDismissablePopover<HTMLDivElement>(menuOpen, () => setMenuOpen(false));
-
-  const changeColor = changePct === null ? 'var(--text-weak)' : changePct >= 0 ? colors.up : colors.down;
+  const { price, changePct, shortLabel, warning } = quote;
 
   return (
     <li className={`watchlist-row ${selected ? 'selected' : ''}`}>
@@ -195,9 +192,11 @@ function WatchlistRow({
         <span className="watchlist-row-spark">{series && <Sparkline values={series} />}</span>
         <span className="watchlist-row-quote">
           <span className="watchlist-row-price tabular-nums">{price !== null ? price.toFixed(2) : '—'}</span>
-          <span className="watchlist-row-change tabular-nums" style={{ color: changeColor }}>
-            {changePct !== null ? `${changePct >= 0 ? '+' : ''}${changePct.toFixed(2)}%` : '—'}
+          <span className="watchlist-row-change tabular-nums" style={{ color: changeColor(changePct, colors) }}>
+            {changePct !== null ? `${signed(changePct)}%` : '—'}
           </span>
+          {/* 沒有內容時也佔一行，列高才不會忽高忽低 */}
+          <span className={`watchlist-row-status tabular-nums ${warning ? 'quote-warning' : ''}`}>{shortLabel || '\u00a0'}</span>
         </span>
       </button>
       <div className="watchlist-row-menu" ref={menuRef}>

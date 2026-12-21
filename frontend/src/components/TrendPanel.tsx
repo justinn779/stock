@@ -12,7 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { useColorConvention } from '../hooks/useColorConvention';
-import type { PriceHistoryBar, QuoteSummary } from '../types';
+import type { PriceHistoryBar, QuotePoint } from '../types';
 import { TrendIcon } from './Icons';
 import { Skeleton } from './Skeleton';
 import { FreshnessNote, type SectionStatus } from './FreshnessNote';
@@ -21,7 +21,7 @@ interface Props {
   symbol: string | null;
   priceHistory: PriceHistoryBar[];
   /** 剛追蹤、還沒有日線資料時，退而求其次用即時洗價序列畫一條簡單折線。 */
-  fallbackHistory: QuoteSummary[];
+  fallbackHistory: QuotePoint[];
   loading: boolean;
   status?: SectionStatus;
 }

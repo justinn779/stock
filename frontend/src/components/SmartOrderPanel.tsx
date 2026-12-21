@@ -175,9 +175,13 @@ export function SmartOrderPanel({ trackedSymbols, showToast }: Props) {
                 <span className="smart-order-trigger-time">{new Date(t.triggeredAt).toLocaleString('zh-TW')}</span>
                 <span>{rule?.name ?? `規則 #${t.ruleId}`}</span>
                 <span className="smart-order-trigger-stage">{t.stage === 'EOD' ? '隔日' : '即時'}</span>
-                <span className={`smart-order-trigger-status ${t.notifyStatus === 'SENT' ? 'sent' : 'failed'}`}>
-                  {t.notifyStatus === 'SENT' ? '已通知' : '通知失敗'}
-                </span>
+                {t.notifyStatus === 'SKIPPED' ? (
+                  <span className="smart-order-trigger-status skipped">未判斷：{t.errorMessage}</span>
+                ) : (
+                  <span className={`smart-order-trigger-status ${t.notifyStatus === 'SENT' ? 'sent' : 'failed'}`}>
+                    {t.notifyStatus === 'SENT' ? '已通知' : '通知失敗'}
+                  </span>
+                )}
               </li>
             );
           })}

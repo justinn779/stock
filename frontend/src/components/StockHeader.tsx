@@ -30,6 +30,12 @@ export function StockHeader({ symbol, quote, disconnected, standardScore, backte
         <span className="stock-header-code">{symbol.code}</span>
         {symbol.nameZh && <span className="stock-header-sub">{symbol.nameZh}</span>}
       </div>
+      {(longLabel || referenceNote) && (
+        <p className={`stock-header-quote-note ${warning ? 'quote-warning' : ''}`}>
+          {longLabel && <span>{longLabel}</span>}
+          {referenceNote && <span>{referenceNote}</span>}
+        </p>
+      )}
       <div className="stock-header-price-row">
         <span className="stock-header-name">{symbol.nameZh ?? symbol.nameEn ?? symbol.code}</span>
         <div className="stock-header-price-block">
@@ -67,12 +73,6 @@ export function StockHeader({ symbol, quote, disconnected, standardScore, backte
           </div>
         </div>
       </div>
-      {(longLabel || referenceNote) && (
-        <p className={`stock-header-quote-note ${warning ? 'quote-warning' : ''}`}>
-          {longLabel && <span>{longLabel}</span>}
-          {referenceNote && <span>{referenceNote}</span>}
-        </p>
-      )}
     </div>
   );
 }

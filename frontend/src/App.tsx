@@ -39,6 +39,7 @@ import { StockHeader } from './components/StockHeader';
 import { ToastStack } from './components/Toast';
 import { TrendPanel } from './components/TrendPanel';
 import { WatchlistPanel } from './components/WatchlistPanel';
+import { useQuoteDisconnected } from './hooks/useQuoteDisconnected';
 import { useToast } from './hooks/useToast';
 import { getTwMarketState, getUsMarketState } from './marketStatus';
 import type { SectionStatus } from './components/FreshnessNote';
@@ -50,6 +51,7 @@ import type {
   FundamentalMetric,
   MacroIndicator,
   PriceHistoryBar,
+  QuotePoint,
   QuoteSummary,
   StandardScore,
   SymbolRef,
@@ -74,7 +76,8 @@ function App() {
   const [quotes, setQuotes] = useState<QuoteSummary[]>([]);
   const [trackedSymbols, setTrackedSymbols] = useState<TrackedSymbol[]>([]);
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
-  const [history, setHistory] = useState<QuoteSummary[]>([]);
+  const [history, setHistory] = useState<QuotePoint[]>([]);
+  const [quotesLoadedAt, setQuotesLoadedAt] = useState<number | null>(null);
   const [chipHistory, setChipHistory] = useState<ChipMetric[]>([]);
   const [fundamentalHistory, setFundamentalHistory] = useState<FundamentalMetric[]>([]);
   const [macroHistory, setMacroHistory] = useState<MacroIndicator[]>([]);
@@ -109,6 +112,7 @@ function App() {
     ]);
     if (quoteRes.status === 'fulfilled') {
       setQuotes(quoteRes.value);
+      setQuotesLoadedAt(Date.now());
       markOk('quotes');
     } else {
       markFail('quotes');
@@ -276,6 +280,7 @@ function App() {
   const usMarketState = useMemo(() => getUsMarketState(lastUpdated ?? new Date()), [lastUpdated]);
   const selectedTracked = trackedSymbols.find((s) => s.code === selectedSymbol) ?? null;
   const selectedQuote = quotes.find((q) => q.symbol === selectedSymbol) ?? null;
+  const quotesDisconnected = useQuoteDisconnected(quotesLoadedAt);
 
   return (
     <div className="dashboard">
@@ -293,11 +298,9 @@ function App() {
           <span className={`market-status-chip ${usMarketState === 'OPEN' ? 'open' : ''}`}>美股 {marketStateLabel(usMarketState)}</span>
         </div>
         <div className="header-actions">
-          {lastUpdated && (
-            <span className="timestamp">
-              <ClockIcon /> 更新於 {lastUpdated.toLocaleTimeString('zh-TW')} · 每 30 秒自動更新
-            </span>
-          )}
+          <span className="timestamp">
+            <ClockIcon /> 每 30 秒自動更新
+          </span>
           <SettingsPopover />
           <button type="button" className="refresh-button" onClick={handleRunAll} disabled={busy}>
             <RefreshIcon size={16} className={busy ? 'spin' : ''} /> 更新
@@ -316,6 +319,7 @@ function App() {
           <WatchlistPanel
             trackedSymbols={trackedSymbols}
             quotes={quotes}
+            disconnected={quotesDisconnected}
             selectedSymbol={selectedSymbol}
             onSelect={setSelectedSymbol}
             onAdd={handleAdd}
@@ -332,7 +336,7 @@ function App() {
             <StockHeader
               symbol={selectedTracked}
               quote={selectedQuote}
-              priceHistory={priceHistory}
+              disconnected={quotesDisconnected}
               standardScore={standardScore}
               backtestResult={backtestResult}
             />

@@ -1,30 +1,23 @@
 import { useColorConvention } from '../hooks/useColorConvention';
-import type { BacktestResult, PriceHistoryBar, QuoteSummary, StandardScore, TrackedSymbol } from '../types';
+import { changeColor, quoteView, signed } from '../quoteFormat';
+import type { BacktestResult, QuoteSummary, StandardScore, TrackedSymbol } from '../types';
 import { ArrowDownIcon, ArrowUpIcon, MinusIcon } from './Icons';
 
 interface Props {
   symbol: TrackedSymbol;
   quote: QuoteSummary | null;
-  priceHistory: PriceHistoryBar[];
+  disconnected?: boolean;
   standardScore: StandardScore | null;
   backtestResult: BacktestResult | null;
 }
 
 const ACTION_LABEL: Record<string, string> = { BUY: '偏多', SELL: '偏空', HOLD: '中性' };
 
-export function StockHeader({ symbol, quote, priceHistory, standardScore, backtestResult }: Props) {
+export function StockHeader({ symbol, quote, disconnected, standardScore, backtestResult }: Props) {
   const { colors } = useColorConvention();
 
-  const closes = priceHistory.map((b) => b.close).filter((c): c is number => c !== null);
-  const lastClose = closes.length > 0 ? closes[closes.length - 1] : null;
-  const prevClose = closes.length > 1 ? closes[closes.length - 2] : null;
-  const currentPrice = quote?.price ?? lastClose;
-  const change = currentPrice !== null && prevClose !== null ? currentPrice - prevClose : null;
-  const changePct = change !== null && prevClose !== null && prevClose !== 0 ? (change / prevClose) * 100 : null;
-
-  const isUp = change !== null && change >= 0;
-  const ChangeIcon = change === null ? MinusIcon : isUp ? ArrowUpIcon : ArrowDownIcon;
-  const changeColor = change === null ? 'var(--text-weak)' : isUp ? colors.up : colors.down;
+  const { price, change, changePct, warning, longLabel, referenceNote } = quoteView(quote, disconnected);
+  const ChangeIcon = change === null || change === 0 ? MinusIcon : change > 0 ? ArrowUpIcon : ArrowDownIcon;
 
   const shortScore = standardScore?.horizons.find((h) => h.horizon === 'SHORT') ?? null;
   const edge =
@@ -37,14 +30,20 @@ export function StockHeader({ symbol, quote, priceHistory, standardScore, backte
         <span className="stock-header-code">{symbol.code}</span>
         {symbol.nameZh && <span className="stock-header-sub">{symbol.nameZh}</span>}
       </div>
+      {(longLabel || referenceNote) && (
+        <p className={`stock-header-quote-note ${warning ? 'quote-warning' : ''}`}>
+          {longLabel && <span>{longLabel}</span>}
+          {referenceNote && <span>{referenceNote}</span>}
+        </p>
+      )}
       <div className="stock-header-price-row">
         <span className="stock-header-name">{symbol.nameZh ?? symbol.nameEn ?? symbol.code}</span>
         <div className="stock-header-price-block">
-          <span className="stock-header-price tabular-nums">{currentPrice !== null ? currentPrice.toFixed(2) : '—'}</span>
-          <span className="stock-header-change tabular-nums" style={{ color: changeColor }}>
+          <span className="stock-header-price tabular-nums">{price !== null ? price.toFixed(2) : '—'}</span>
+          <span className="stock-header-change tabular-nums" style={{ color: changeColor(change, colors) }}>
             <ChangeIcon size={16} />
-            {change !== null ? `${isUp ? '+' : ''}${change.toFixed(2)}` : '—'}
-            {changePct !== null ? ` (${isUp ? '+' : ''}${changePct.toFixed(2)}%)` : ''}
+            {change !== null ? signed(change) : '—'}
+            {changePct !== null ? ` (${signed(changePct)}%)` : ''}
           </span>
         </div>
         <div className="stock-header-summary-cards">

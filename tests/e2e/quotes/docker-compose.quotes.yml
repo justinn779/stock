@@ -1,0 +1,18 @@
+# 疊在 stock-backend 的 docker-compose.qa.yml、docker-compose.qa.fixtures.yml 上：報價來源改連假服務。
+# 憑證是假的固定值；STOCKWASH_FIXED_NOW_TICKS 讓測試時間從固定的時間開始正常前進。
+services:
+  sources:
+    command: ["python", "-u", "/quotes/quote-sources.py", "/fixtures", "8090"]
+    volumes:
+      - "${QA_QUOTES_DIR}:/quotes:ro"
+  app:
+    environment:
+      STOCKWASH_FIXED_NOW_TICKS: "true"
+      # 智慧單的盤中檢查由排程執行
+      STOCKWASH_SCHEDULER_ENABLED: "true"
+      STOCKWASH_FUGLE_BASE_URL: http://sources:8090/fugle
+      STOCKWASH_TW_MIS_BASE_URL: http://sources:8090/mis
+      STOCKWASH_ALPACA_BASE_URL: http://sources:8090/alpaca
+      FUGLE_API_KEY: qa-fake-fugle
+      ALPACA_API_KEY_ID: qa-fake-alpaca
+      ALPACA_API_SECRET_KEY: qa-fake-alpaca-secret

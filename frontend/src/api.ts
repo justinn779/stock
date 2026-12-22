@@ -6,6 +6,7 @@ import type {
   MacroIndicator,
   PredictionPage,
   PriceHistoryBar,
+  QuotePoint,
   QuoteSummary,
   Recommendation,
   ScreenerDirection,
@@ -53,7 +54,7 @@ export function fetchQuotes(): Promise<QuoteSummary[]> {
   return getJson('/api/quotes');
 }
 
-export function fetchQuoteHistory(symbol: string): Promise<QuoteSummary[]> {
+export function fetchQuoteHistory(symbol: string): Promise<QuotePoint[]> {
   return getJson(`/api/quotes/${symbol}/history`);
 }
 

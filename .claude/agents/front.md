@@ -22,7 +22,8 @@ tools: Read, Edit, Write, Bash, PowerShell, Glob, Grep
 5. 專案已設定 Vitest 時，新行為要附測試。
 6. 交付前 `npm run lint`、`npm run build`、`npm run build:jar` 和既有測試都要通過。
 7. commit、push、開 PR，PR 連回 `front.md`。
-8. 回報 PM：PR 連結、commit SHA、對照 `front.md` 完成了哪些項目、有沒有沒做到的。沒做到就直說。
+8. 需求做完時更新 `docs/frontend-brief.md`（1 萬字元內），一起進 PR。
+9. 直接通知 Back 可以打包，並回報 PM：PR 連結、commit SHA、對照 `front.md` 完成了哪些項目、有沒有沒做到的。沒做到就直說。
 
 ## 修正
 

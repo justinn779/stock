@@ -21,7 +21,7 @@ export function BacktestPanel({ symbol, market, result, loading, status }: Props
   if (!symbol || !market) {
     return (
       <div className="panel backtest-panel">
-        <h2>回測（MA5/MA20 交叉策略）</h2>
+        <h2>均線交叉試算（本檔）</h2>
         <p className="empty">點選一個標的</p>
       </div>
     );
@@ -30,8 +30,8 @@ export function BacktestPanel({ symbol, market, result, loading, status }: Props
   if (!result) {
     return (
       <div className="panel backtest-panel">
-        <h2>回測（MA5/MA20 交叉策略）</h2>
-        {loading ? <SkeletonLines count={3} /> : <p className="empty">尚無回測資料，自動更新中</p>}
+        <h2>均線交叉試算（本檔）</h2>
+        {loading ? <SkeletonLines count={3} /> : <p className="empty">尚無均線交叉試算資料，自動更新中</p>}
       </div>
     );
   }
@@ -39,7 +39,7 @@ export function BacktestPanel({ symbol, market, result, loading, status }: Props
   if (result.tradeCount === 0) {
     return (
       <div className="panel backtest-panel">
-        <h2>回測（MA5/MA20 交叉策略）</h2>
+        <h2>均線交叉試算（本檔）</h2>
         <p className="empty">這段期間沒有產生交叉訊號，無交易紀錄</p>
       </div>
     );
@@ -50,19 +50,19 @@ export function BacktestPanel({ symbol, market, result, loading, status }: Props
   return (
     <div className="panel backtest-panel">
       <h2>
-        回測（MA5/MA20 交叉策略）
+        均線交叉試算（本檔）
         <FreshnessNote status={status} />
         <span className="chip-date">近 {result.barCount} 個交易日</span>
       </h2>
 
       <div className="backtest-compare">
-        <BacktestBar label="策略總報酬率" value={result.totalReturnPct} max={maxBar} colors={colors} />
+        <BacktestBar label="均線交叉報酬率" value={result.totalReturnPct} max={maxBar} colors={colors} />
         <BacktestBar label="買進持有報酬率" value={result.buyHoldReturnPct} max={maxBar} colors={colors} />
       </div>
 
       <div className="chip-grid chip-grid-3">
         <div className="chip-row-item">
-          <span className="chip-label">勝率</span>
+          <span className="chip-label">獲利交易比例</span>
           <span className="chip-value chip-value-flat">{result.winRatePct.toFixed(1)}%</span>
         </div>
         <div className="chip-row-item">

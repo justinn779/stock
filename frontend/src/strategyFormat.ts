@@ -22,7 +22,7 @@ export const PARAM_LABEL: Record<keyof StrategyParams, string> = {
   ma5Weight: 'MA5 權重',
   technicalWeight: '技術面權重',
   chipWeight: '籌碼面權重',
-  entryThreshold: '進榜門檻',
+  entryThreshold: '入選最低分數',
 };
 
 export const PARAM_KEYS = Object.keys(PARAM_LABEL) as (keyof StrategyParams)[];

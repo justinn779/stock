@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { fetchStrategy, fetchTuningRuns, setActiveStrategy, setStrategyAutoUpdate } from '../api';
 import {
   CHECK_LABEL,
@@ -7,10 +7,12 @@ import {
   formatDateTime,
 } from '../strategyFormat';
 import { formatPct } from '../screenerFormat';
+import { hasLiveResults } from '../strategyFormat';
 import type { StrategyOverview, StrategyVersion, TuningEvaluation, TuningRun } from '../types';
 import { AdminConfirmDialog } from './AdminConfirmDialog';
+import { ChevronIcon } from './Icons';
 import { SkeletonLines } from './Skeleton';
-import { BacktestBlock, BacktestSection, LiveSection, NotesList, ParamsList } from './StrategyBlocks';
+import { BacktestBlock, BacktestSection, LiveSection, NotesList, ParamsList, TermNotes } from './StrategyBlocks';
 
 type Pending = { kind: 'rollback'; version: string } | { kind: 'auto-update'; enabled: boolean };
 
@@ -78,7 +80,8 @@ export function ScreenerStrategy() {
       <section className="strategy-section" aria-label="目前版本">
         <div className="strategy-heading">
           <h3>
-            目前版本 <span className="strategy-version-name">{overview.activeVersion}</span>
+            目前使用 <span className="strategy-version-name">{overview.activeVersion}</span>
+            {active && <span className="strategy-since">{activeSince(active)}</span>}
           </h3>
           <div className="strategy-auto">
             <span>自動更換：{overview.autoUpdateEnabled ? '開啟' : '關閉'}</span>
@@ -96,8 +99,8 @@ export function ScreenerStrategy() {
 
       <TuningRunSection runs={runs} />
 
-      <section className="strategy-section" aria-label="版本歷史">
-        <h3>版本歷史</h3>
+      <section className="strategy-section" aria-label="其他版本">
+        <h3>其他版本</h3>
         {others.length === 0 ? (
           <p className="empty">目前只有一個版本</p>
         ) : (
@@ -141,24 +144,59 @@ export function ScreenerStrategy() {
   );
 }
 
-function VersionCard({ version: v, isActive, onRollback }: { version: StrategyVersion; isActive: boolean; onRollback: (() => void) | undefined }) {
+/** 「12/13 起，自動更換」：目前這次啟用的日期與來源。 */
+function activeSince(v: StrategyVersion): string {
+  const current = v.activations.find((a) => a.deactivatedAt === null) ?? v.activations[0];
+  if (!current) return '';
+  return `（${shortDate(current.activatedAt)} 起，${SOURCE_LABEL[current.source] ?? current.source}）`;
+}
+
+/** 「2026-12-14T22:15:03+08:00」→「12/14」 */
+function shortDate(value: string): string {
+  return `${value.slice(5, 7)}/${value.slice(8, 10)}`;
+}
+
+/** 「12/01～12/13」：第一次啟用到最後一次停用；沒有啟用過回傳 null。 */
+function usedRange(v: StrategyVersion): string | null {
+  if (v.activations.length === 0) return null;
+  const starts = v.activations.map((a) => a.activatedAt).sort();
+  const ends = v.activations.map((a) => a.deactivatedAt);
+  const last = ends.some((e) => e === null) ? '目前' : shortDate(ends.filter((e): e is string => e !== null).sort().at(-1)!);
+  return `${shortDate(starts[0])}～${last}`;
+}
+
+function Collapsible({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
   return (
-    <article className="strategy-version" aria-label={`策略版本 ${v.version}`}>
-      <div className="strategy-heading">
-        <h4>
-          {v.version}
-          {isActive && <span className="result-tag strategy-active-tag">使用中</span>}
-        </h4>
-        {onRollback && (
-          <button type="button" className="strategy-secondary-button" onClick={onRollback}>
-            退回此版本
-          </button>
-        )}
-      </div>
-      <p className="screener-hint">
-        {v.basedOn ? `從 ${v.basedOn} 調整而來` : '初始版本'}
-        {v.changeSummary && `：${v.changeSummary}`}
+    <div className="strategy-collapsible">
+      <button type="button" className="link-button" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <ChevronIcon size={12} open={open} /> {label}
+      </button>
+      {open && <div className="strategy-collapsible-body">{children}</div>}
+    </div>
+  );
+}
+
+/** 實際成功率（有幾筆）。實際成功率旁邊不放對照組，碰到目標的比例另成一行。 */
+function LiveBrief({ stats }: { stats: StrategyVersion['live'] }) {
+  if (!hasLiveResults(stats)) return <p className="screener-hint">尚無實際結果</p>;
+  return (
+    <div className="strategy-live-brief">
+      <p>
+        實際成功率 <strong className="tabular-nums">{formatPct(stats.successRate)}</strong>（{stats.success + stats.failed + stats.missed} 筆）
       </p>
+      <p className="screener-hint tabular-nums">
+        碰到目標的比例（日線）：選出的股票／全市場 {formatPct(stats.dailyHitRate)}／{formatPct(stats.controlHitRate)}（樣本 {stats.dailyHitSample.toLocaleString('zh-TW')}／
+        {stats.controlSample.toLocaleString('zh-TW')}）
+      </p>
+    </div>
+  );
+}
+
+function VersionCard({ version: v, isActive, onRollback }: { version: StrategyVersion; isActive: boolean; onRollback: (() => void) | undefined }) {
+  const range = usedRange(v);
+  const details = (
+    <>
       <ParamsList params={v.params} />
 
       <section className="strategy-section" aria-label="啟用紀錄">
@@ -182,6 +220,30 @@ function VersionCard({ version: v, isActive, onRollback }: { version: StrategyVe
 
       <BacktestSection backtest={v.backtest} />
       <LiveSection stats={v.live} version={v.version} />
+    </>
+  );
+
+  return (
+    <article className="strategy-version" aria-label={`策略版本 ${v.version}`}>
+      <div className="strategy-heading">
+        <h4>
+          {v.version}
+          {isActive && <span className="result-tag strategy-active-tag">使用中</span>}
+        </h4>
+        {onRollback && (
+          <button type="button" className="strategy-secondary-button" onClick={onRollback}>
+            退回此版本
+          </button>
+        )}
+      </div>
+      <p className="screener-hint">
+        {isActive ? '改了什麼：' : ''}
+        {v.basedOn ? `從 ${v.basedOn} 調整而來` : '初始版本'}
+        {v.changeSummary && `：${v.changeSummary}`}
+        {!isActive && range && `・${range}`}
+      </p>
+      {isActive && <LiveBrief stats={v.live} />}
+      <Collapsible label={isActive ? '參數、選股策略回測（全市場）與啟用紀錄' : '明細'}>{details}</Collapsible>
     </article>
   );
 }
@@ -192,7 +254,7 @@ function TuningRunSection({ runs }: { runs: TuningRun[] | null }) {
 
   return (
     <section className="strategy-section" aria-label="最近一次調整">
-      <h3>最近一次調整</h3>
+      <h3>最近一次每週調整{completed?.dataDate ? `（${shortDate(completed.dataDate)}）` : ''}</h3>
       {latest && (latest.status === 'FAILED' || latest.status === 'INTERRUPTED') && (
         <p className="screener-notice" role="status">
           最近一次調整沒有完成{latest.message ? `：${latest.message}` : ''}
@@ -217,21 +279,6 @@ function RunDetail({ run }: { run: TuningRun }) {
         <strong>{run.decision ? DECISION_LABEL[run.decision] : '—'}</strong>
         {run.decision === 'ADOPTED' && run.adoptedVersion && `（${run.adoptedVersion}）`}
       </p>
-      <p className="screener-hint">
-        資料日 {run.dataDate ?? '—'}・完成 {formatDateTime(run.finishedAt)}・測試 {run.candidatesTested} 個候選・回測 {settings.backtestDays} 天、驗證{' '}
-        {settings.validationDays} 天、來回成本 {settings.costPct}%
-      </p>
-      <NotesList notes={run.notes} />
-
-      {run.current || run.candidate ? (
-        <div className="strategy-compare">
-          <EvaluationCard title="現行版本（調整開始時）" evaluation={run.current} />
-          <EvaluationCard title="候選" evaluation={run.candidate} compareTo={run.current} />
-        </div>
-      ) : (
-        <p className="empty">這次沒有可比較的候選</p>
-      )}
-
       {run.checks.length > 0 && (
         <section className="strategy-section" aria-label="驗證條件">
           <h4>驗證條件（四項都符合才換上）</h4>
@@ -252,6 +299,24 @@ function RunDetail({ run }: { run: TuningRun }) {
           </ul>
         </section>
       )}
+
+      <Collapsible label="比較明細">
+      <p className="screener-hint">
+          資料日 {run.dataDate ?? '—'}・完成 {formatDateTime(run.finishedAt)}・測試 {run.candidatesTested} 個候選・回測 {settings.backtestDays} 天、驗證{' '}
+          {settings.validationDays} 天、來回成本 {settings.costPct}%
+        </p>
+        <NotesList notes={run.notes} />
+
+        {run.current || run.candidate ? (
+          <div className="strategy-compare">
+            <EvaluationCard title="現行版本（調整開始時）" evaluation={run.current} />
+            <EvaluationCard title="候選" evaluation={run.candidate} compareTo={run.current} />
+          </div>
+        ) : (
+          <p className="empty">這次沒有可比較的候選</p>
+        )}
+        <TermNotes />
+      </Collapsible>
     </div>
   );
 }

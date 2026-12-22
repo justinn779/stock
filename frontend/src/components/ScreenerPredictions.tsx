@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchScreenerPerformance, fetchScreenerPredictions } from '../api';
 import { useColorConvention } from '../hooks/useColorConvention';
-import { DIRECTION_LABEL, EXCHANGE_LABEL, REASON_LABEL, STATUS_LABEL, formatPct, formatPrice, formatSignedPct } from '../screenerFormat';
+import { DIRECTION_LABEL, EXCHANGE_LABEL, REASON_LABEL, STATUS_LABEL, formatPct, formatPrice, formatSignedPct, formatTargetPct } from '../screenerFormat';
 import type { Prediction, PredictionPage, ScreenerDirection, ScreenerPerformance, ScreenerStats } from '../types';
 import { SkeletonLines } from './Skeleton';
 
@@ -84,7 +84,7 @@ export function ScreenerPredictions() {
 
       {failed && (
         <div className="screener-notice" role="alert">
-          {loaded ? '更新失敗，顯示上次載入的內容。' : '預測紀錄載入失敗，請稍後再試。'}
+          {loaded ? '更新失敗，顯示上次載入的內容。' : '歷史結果載入失敗，請稍後再試。'}
           <button type="button" className="link-button" onClick={() => { setFailedKey(null); setAttempt((n) => n + 1); }}>
             重新載入
           </button>
@@ -126,7 +126,7 @@ export function Summary({ stats, label = '累計成效' }: { stats: ScreenerStat
   return (
     <section className="screener-summary" aria-label={label}>
       <dl className="screener-fields">
-        <Field label="成功率" value={formatPct(stats.successRate)} />
+        <Field label="實際成功率" value={formatPct(stats.successRate)} />
         <Field label="成功" value={stats.success} />
         <Field label="失敗" value={stats.failed} />
         <Field label="未達" value={stats.missed} />
@@ -150,7 +150,7 @@ export function Summary({ stats, label = '累計成效' }: { stats: ScreenerStat
 
 function PredictionList({ data, performance }: { data: PredictionPage; performance: ScreenerPerformance }) {
   if (data.items.length === 0) {
-    return <p className="empty">尚無預測紀錄</p>;
+    return <p className="empty">尚無歷史結果</p>;
   }
 
   // API 已依資料日、方向、名次排序，這裡只把相鄰的同一組收在一起
@@ -177,7 +177,7 @@ function PredictionList({ data, performance }: { data: PredictionPage; performan
             </h3>
             {day && (
               <p className="screener-hint">
-                當日成功率 {formatPct(day.stats.successRate)}・平均漲跌幅（依預測方向） {formatSignedPct(day.stats.avgDirectionalChangePct)}
+                當日實際成功率 {formatPct(day.stats.successRate)}・平均漲跌幅（依預測方向） {formatSignedPct(day.stats.avgDirectionalChangePct)}
                 ・碰到目標的比例（日線）：選出的股票／全市場 {formatPct(day.stats.dailyHitRate)}／{formatPct(day.stats.controlHitRate)}
                 （樣本 {day.stats.dailyHitSample}／{day.stats.controlSample}）
               </p>
@@ -212,7 +212,7 @@ function PredictionCard({ prediction: p }: { prediction: Prediction }) {
       </div>
       <dl className="screener-fields">
         <Field label="訊號收盤價" value={formatPrice(p.signalClose)} />
-        <Field label="預計漲跌幅" value={formatPct(p.expectedMovePct)} />
+        <Field label="目標幅度" value={formatTargetPct(p.expectedMovePct, p.direction)} />
         <Field label="結果日" value={p.outcomeDate ?? '—'} />
         <Field label="開盤" value={formatPrice(p.open)} />
         <Field label="目標" value={formatPrice(p.targetPrice)} />

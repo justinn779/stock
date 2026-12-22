@@ -48,13 +48,13 @@ export function StockHeader({ symbol, quote, disconnected, standardScore, backte
         </div>
         <div className="stock-header-summary-cards">
           <div className="summary-card">
-            <span className="summary-card-label">綜合評分（短期）</span>
+            <span className="summary-card-label">本檔評分（短期）</span>
             <span className="summary-card-value">
               {shortScore ? `${ACTION_LABEL[shortScore.action] ?? shortScore.action} ${shortScore.score >= 0 ? '+' : ''}${shortScore.score.toFixed(2)}` : '—'}
             </span>
           </div>
           <div className="summary-card">
-            <span className="summary-card-label">MA5/MA20 策略 · {backtestResult?.barCount ?? 0} 日</span>
+            <span className="summary-card-label">均線交叉試算 · {backtestResult?.barCount ?? 0} 日</span>
             <span className="summary-card-value">
               {backtestResult && backtestResult.tradeCount > 0 ? (
                 <>

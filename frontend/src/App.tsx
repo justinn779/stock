@@ -70,6 +70,14 @@ function marketStateLabel(state: ReturnType<typeof getTwMarketState>): string {
   return '收盤';
 }
 
+type MainTab = 'stock' | 'screener' | 'alerts';
+
+const MAIN_TABS: { key: MainTab; label: string }[] = [
+  { key: 'stock', label: '個股' },
+  { key: 'screener', label: '每日選股' },
+  { key: 'alerts', label: '條件通知' },
+];
+
 type SectionKey = 'quotes' | 'symbols' | 'macro' | 'usMacro' | 'price' | 'backtest' | 'score' | 'fundamentalChip';
 
 function App() {
@@ -91,6 +99,9 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [mainTab, setMainTab] = useState<MainTab>('stock');
+  // 開過的分頁用 hidden 保留，不卸載，這樣條件通知表單填到一半切換也不會丟掉內容
+  const [visitedTabs, setVisitedTabs] = useState<Set<MainTab>>(() => new Set<MainTab>(['stock']));
   const [status, setStatus] = useState<Partial<Record<SectionKey, SectionStatus>>>({});
 
   const { toasts, showToast, dismiss } = useToast();
@@ -249,18 +260,51 @@ function App() {
     }
   }, [refresh, selectedSymbol, selectedMarket]);
 
+  const selectMainTab = useCallback((tab: MainTab) => {
+    setMainTab(tab);
+    setVisitedTabs((v) => (v.has(tab) ? v : new Set(v).add(tab)));
+  }, []);
+
+  /** 切到個股頁、選取該檔、捲到頂端（「查看」與頁首搜尋共用）。 */
+  const viewStock = useCallback(
+    (code: string) => {
+      setSelectedSymbol(code);
+      selectMainTab('stock');
+      window.scrollTo?.({ top: 0 });
+    },
+    [selectMainTab],
+  );
+
+  /** 加入自選股。失敗時顯示錯誤並回傳 false；成功不會自動選取，由呼叫端決定要不要切過去。 */
   const handleAdd = useCallback(
-    async (market: 'TW' | 'US', entry: SymbolRef) => {
+    async (market: 'TW' | 'US', entry: SymbolRef): Promise<boolean> => {
       try {
         setActionError(null);
         await addSymbol({ code: entry.code, market, nameZh: entry.nameZh, nameEn: entry.nameEn });
         await refresh();
-        setSelectedSymbol(entry.code);
+        return true;
       } catch (e) {
         setActionError(e instanceof Error ? e.message : String(e));
+        return false;
       }
     },
     [refresh],
+  );
+
+  // 頁首搜尋、自選股清單的「新增標的」：加入後直接看那一檔
+  const handleAddAndView = useCallback(
+    async (market: 'TW' | 'US', entry: SymbolRef) => {
+      if (await handleAdd(market, entry)) viewStock(entry.code);
+    },
+    [handleAdd, viewStock],
+  );
+
+  // 每日選股的「＋加自選」：加入後留在清單，按鈕變成「查看」
+  const handleAddFromScreener = useCallback(
+    async (market: 'TW' | 'US', entry: SymbolRef) => {
+      if (await handleAdd(market, entry)) showToast('已加入自選股');
+    },
+    [handleAdd, showToast],
   );
 
   const handleRemove = useCallback(
@@ -290,8 +334,8 @@ function App() {
           twReference={TW_REFERENCE}
           usReference={US_REFERENCE}
           trackedSymbols={trackedSymbols}
-          onSelectExisting={setSelectedSymbol}
-          onAddNew={handleAdd}
+          onSelectExisting={viewStock}
+          onAddNew={handleAddAndView}
         />
         <div className="market-status-chips">
           <span className={`market-status-chip ${twMarketState === 'OPEN' ? 'open' : ''}`}>台股 {marketStateLabel(twMarketState)}</span>
@@ -302,8 +346,8 @@ function App() {
             <ClockIcon /> 每 30 秒自動更新
           </span>
           <SettingsPopover />
-          <button type="button" className="refresh-button" onClick={handleRunAll} disabled={busy}>
-            <RefreshIcon size={16} className={busy ? 'spin' : ''} /> 更新
+          <button type="button" className="refresh-button" onClick={handleRunAll} disabled={busy} title="重新抓取報價與各項資料；不會重跑每日選股">
+            <RefreshIcon size={16} className={busy ? 'spin' : ''} /> 重新抓取資料
           </button>
         </div>
       </header>
@@ -314,15 +358,30 @@ function App() {
         </div>
       )}
 
-      <div className="layout">
+      <nav className="main-tabs" role="tablist" aria-label="主分頁">
+        {MAIN_TABS.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={mainTab === t.key}
+            className={`main-tab ${mainTab === t.key ? 'active' : ''}`}
+            onClick={() => selectMainTab(t.key)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
+
+      <div className="layout" role="tabpanel" aria-label="個股" hidden={mainTab !== 'stock'}>
         <aside className="layout-left">
           <WatchlistPanel
             trackedSymbols={trackedSymbols}
             quotes={quotes}
             disconnected={quotesDisconnected}
             selectedSymbol={selectedSymbol}
-            onSelect={setSelectedSymbol}
-            onAdd={handleAdd}
+            onSelect={viewStock}
+            onAdd={handleAddAndView}
             onRemove={handleRemove}
             twReference={TW_REFERENCE}
             usReference={US_REFERENCE}
@@ -357,8 +416,6 @@ function App() {
             <ScorePanel score={standardScore} loading={initialLoading} status={status.score} />
           </div>
 
-          <ScreenerPanel trackedSymbols={trackedSymbols} onSelect={setSelectedSymbol} onAdd={handleAdd} />
-
           <div className="grid">
             <FundamentalChipTabs
               symbol={selectedSymbol}
@@ -375,11 +432,20 @@ function App() {
 
           <MacroSection twHistory={macroHistory} usHistory={usMacroHistory} loading={initialLoading} status={status.macro ?? status.usMacro} />
 
-          <SmartOrderPanel trackedSymbols={trackedSymbols} showToast={showToast} />
-
           <p className="disclaimer">本頁評分與回測由公開資料自動計算，僅供參考，不構成投資建議。報價可能延遲。</p>
         </main>
       </div>
+
+      {visitedTabs.has('screener') && (
+        <div className="tab-page" role="tabpanel" aria-label="每日選股" hidden={mainTab !== 'screener'}>
+          <ScreenerPanel trackedSymbols={trackedSymbols} onSelect={viewStock} onAdd={handleAddFromScreener} />
+        </div>
+      )}
+      {visitedTabs.has('alerts') && (
+        <div className="tab-page" role="tabpanel" aria-label="條件通知" hidden={mainTab !== 'alerts'}>
+          <SmartOrderPanel trackedSymbols={trackedSymbols} showToast={showToast} />
+        </div>
+      )}
 
       <ToastStack toasts={toasts} onDismiss={dismiss} />
     </div>

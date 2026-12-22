@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { DIMENSION_LABEL } from '../dimensionLabels';
 import { useColorConvention } from '../hooks/useColorConvention';
-import { DIRECTION_LABEL, EXCHANGE_LABEL, formatPct, formatPrice, formatScore, isStale } from '../screenerFormat';
+import { DIRECTION_LABEL, EXCHANGE_LABEL, formatPrice, formatScore, formatTargetPct, isStale } from '../screenerFormat';
 import type { ScreenerDirection, ScreenerSignal, SignalList, SymbolRef, TrackedSymbol } from '../types';
+import { ChevronIcon } from './Icons';
 import { SkeletonLines } from './Skeleton';
 
 interface Props {
@@ -12,7 +13,7 @@ interface Props {
   onRetry: () => void;
   trackedSymbols: TrackedSymbol[];
   onSelect: (code: string) => void;
-  onAdd: (market: 'TW' | 'US', entry: SymbolRef) => void | Promise<void>;
+  onAdd: (market: 'TW' | 'US', entry: SymbolRef) => unknown;
 }
 
 export function ScreenerSignals({ signals, loading, failed, onRetry, trackedSymbols, onSelect, onAdd }: Props) {
@@ -22,7 +23,7 @@ export function ScreenerSignals({ signals, loading, failed, onRetry, trackedSymb
     if (loading) return <SkeletonLines count={5} />;
     return (
       <div className="screener-load-error" role="alert">
-        <p>今日訊號載入失敗，請稍後再試。</p>
+        <p>今日清單載入失敗，請稍後再試。</p>
         <button type="button" onClick={onRetry}>
           重新載入
         </button>
@@ -111,6 +112,7 @@ interface ColumnProps {
 
 function SignalColumn({ direction, items, tracked, addingCode, onPick }: ColumnProps) {
   const { colors } = useColorConvention();
+  const [openCode, setOpenCode] = useState<string | null>(null);
   const color = direction === 'LONG' ? colors.up : colors.down;
   const label = DIRECTION_LABEL[direction];
 
@@ -129,7 +131,7 @@ function SignalColumn({ direction, items, tracked, addingCode, onPick }: ColumnP
                 <span className="screener-name">{s.name}</span>
                 <span className="result-tag">{EXCHANGE_LABEL[s.exchange] ?? s.exchange}</span>
                 <span className="screener-pick-action">
-                  {tracked.has(s.code) ? '追蹤中' : addingCode === s.code ? '加入中…' : '＋ 加自選'}
+                  {tracked.has(s.code) ? '查看' : addingCode === s.code ? '加入中…' : '＋ 加自選'}
                 </span>
               </button>
               <dl className="screener-fields">
@@ -138,24 +140,34 @@ function SignalColumn({ direction, items, tracked, addingCode, onPick }: ColumnP
                   <dd className="tabular-nums">{formatPrice(s.close)}</dd>
                 </div>
                 <div>
-                  <dt>短期分數</dt>
+                  <dt>評分（短期）</dt>
                   <dd className="tabular-nums" style={{ color }}>
                     {formatScore(s.shortScore)}
                   </dd>
                 </div>
                 <div>
-                  <dt>預計漲跌幅</dt>
-                  <dd className="tabular-nums">{formatPct(s.expectedMovePct)}</dd>
+                  <dt>目標幅度</dt>
+                  <dd className="tabular-nums">{formatTargetPct(s.expectedMovePct, direction)}</dd>
                 </div>
               </dl>
-              <ul className="screener-reasons">
-                {s.dimensions.map((d) => (
-                  <li key={d.dimension}>
-                    <strong>{DIMENSION_LABEL[d.dimension] ?? d.dimension}</strong>{' '}
-                    <span className="tabular-nums">{formatScore(d.score)}</span> {d.rationale}
-                  </li>
-                ))}
-              </ul>
+              <button
+                type="button"
+                className="link-button screener-reasons-toggle"
+                aria-expanded={openCode === s.code}
+                onClick={() => setOpenCode(openCode === s.code ? null : s.code)}
+              >
+                <ChevronIcon size={12} open={openCode === s.code} /> 理由
+              </button>
+              {openCode === s.code && (
+                <ul className="screener-reasons">
+                  {s.dimensions.map((d) => (
+                    <li key={d.dimension}>
+                      <strong>{DIMENSION_LABEL[d.dimension] ?? d.dimension}</strong>{' '}
+                      <span className="tabular-nums">{formatScore(d.score)}</span> {d.rationale}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           ))}
         </ol>

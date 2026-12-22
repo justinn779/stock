@@ -1,14 +1,11 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import App from '../App';
-import { addSymbol, fetchIndicatorCatalog, fetchQuotes, fetchScreenerSignals, fetchSmartOrderRules, fetchSmartOrderTriggers, fetchSymbols, fetchTelegramStatus, runIngestion } from '../api';
-import { ColorConventionProvider } from '../hooks/useColorConvention';
+import { fetchIndicatorCatalog, fetchSmartOrderRules, fetchSmartOrderTriggers, fetchTelegramStatus } from '../api';
 import { lastCheckView } from '../lastCheckFormat';
 import type { SmartOrderLastCheck, SmartOrderRule } from '../types';
 import { SmartOrderPanel } from './SmartOrderPanel';
 
-// 其他 API 一律回空陣列；這份測試只關心智慧單清單和「新增標的後重抓報價」
+// 其他 API 一律回空陣列；這份測試只關心智慧單清單
 vi.mock('../api', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return Object.fromEntries(Object.entries(actual).map(([k, v]) => [k, typeof v === 'function' ? vi.fn().mockResolvedValue([]) : v]));
@@ -137,55 +134,5 @@ describe('SmartOrderPanel 最後檢查與今日已武裝', () => {
     expect(items[1]).toHaveTextContent('待隔日條件成立');
     expect(items[2]).toHaveTextContent('今日已武裝');
     expect(items[3]).toHaveTextContent('已停用');
-  });
-});
-
-describe('新增標的後立刻重抓報價', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(fetchSymbols).mockResolvedValue([]);
-    vi.mocked(fetchQuotes).mockResolvedValue([]);
-    vi.mocked(fetchScreenerSignals).mockResolvedValue({
-      dataDate: null,
-      completedAt: null,
-      strategyVersion: null,
-      scannedCount: 0,
-      scannedByMarket: { TWSE: 0, TPEX: 0 },
-      eligibleCount: 0,
-      long: [],
-      short: [],
-      lastRun: null,
-      disclaimer: '',
-    });
-    vi.mocked(addSymbol).mockResolvedValue({ code: '2330', market: 'TW', nameZh: '台積電', nameEn: null });
-  });
-
-  it('加入成功後呼叫 /api/ingestion/run，完成後再讀一次報價', async () => {
-    render(
-      <ColorConventionProvider>
-        <App />
-      </ColorConventionProvider>,
-    );
-    await userEvent.click(await screen.findByRole('button', { name: /台積電/ }));
-    await waitFor(() => expect(runIngestion).toHaveBeenCalledTimes(1));
-    expect(vi.mocked(addSymbol).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(runIngestion).mock.invocationCallOrder[0]);
-
-    const quoteReadsBefore = vi.mocked(fetchQuotes).mock.calls.length;
-    await waitFor(() => expect(vi.mocked(fetchQuotes).mock.calls.length).toBeGreaterThan(quoteReadsBefore - 1));
-    // 重抓完成後的那次讀取發生在 runIngestion 之後
-    const afterIngestion = vi.mocked(fetchQuotes).mock.invocationCallOrder.filter((n) => n > vi.mocked(runIngestion).mock.invocationCallOrder[0]);
-    expect(afterIngestion.length).toBeGreaterThanOrEqual(1);
-  });
-
-  it('重抓失敗不影響畫面（等下一次自動更新）', async () => {
-    vi.mocked(runIngestion).mockRejectedValueOnce(new Error('boom'));
-    render(
-      <ColorConventionProvider>
-        <App />
-      </ColorConventionProvider>,
-    );
-    await userEvent.click(await screen.findByRole('button', { name: /台積電/ }));
-    await waitFor(() => expect(runIngestion).toHaveBeenCalled());
-    expect(screen.queryByText(/boom/)).not.toBeInTheDocument();
   });
 });

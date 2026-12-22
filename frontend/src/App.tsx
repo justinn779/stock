@@ -256,11 +256,6 @@ function App() {
         await addSymbol({ code: entry.code, market, nameZh: entry.nameZh, nameEn: entry.nameEn });
         await refresh();
         setSelectedSymbol(entry.code);
-        // 新加入的標的在後端還沒有今天的報價（讀取只回現有資料）；立刻重抓一次再更新畫面，
-        // 不要等 30 秒後的自動更新。在背景做，失敗就等下一次自動更新。
-        runIngestion()
-          .then(() => refresh())
-          .catch(() => {});
       } catch (e) {
         setActionError(e instanceof Error ? e.message : String(e));
       }

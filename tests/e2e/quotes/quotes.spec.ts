@@ -78,8 +78,9 @@ test.describe('台股盤中', () => {
     expect(ran.status).toBe(200);
     note('更新按鈕', `${Date.now() - t} 毫秒`);
     await get('/api/ingestion/run'); // 10 秒內抓過，不能再抓
-    for (const code of codes) expect((await rounds('FUGLE')).filter((r) => r.codes[0] === code), `富果 ${code} 只抓一次`).toHaveLength(1);
-    expect(await rounds('TWSE_MIS'), 'MIS 一批一次').toHaveLength(1);
+    // 006 起盤中排程也會自己抓，清除紀錄前可能已經抓過這一輪，所以是「最多一次」
+    for (const code of codes) expect((await rounds('FUGLE')).filter((r) => r.codes[0] === code).length, `富果 ${code} 最多抓一次`).toBeLessThanOrEqual(1);
+    expect((await rounds('TWSE_MIS')).length, 'MIS 一批最多一次').toBeLessThanOrEqual(1);
 
     await setModes({ FUGLE: 'ok' });
     // 5 個人開著網頁，不按任何按鈕
@@ -95,10 +96,10 @@ test.describe('台股盤中', () => {
     const at = (await rounds('TWSE_MIS')).map((r) => r.at);
     const gaps = at.slice(1).map((x, i) => x - at[i]);
     note('每輪間隔', gaps.map((g) => g.toFixed(0)).join('、'));
-    expect(gaps.length).toBeGreaterThanOrEqual(2);
+    expect(gaps.length, '觀察約 3 分鐘，至少兩輪（006 起排程也會抓，起點不同時是 2～3 輪）').toBeGreaterThanOrEqual(1);
     for (const g of gaps) expect(g, '間隔不能短於 60 秒').toBeGreaterThan(57);
-    const perRound = (await rounds('FUGLE')).length / codes.length;
-    expect(perRound, '富果每檔每輪一次').toBeLessThanOrEqual(at.length);
+    // 清除紀錄時，排程啟動後的第一輪可能已經抓到一半，所以多算一輪
+    for (const code of codes) expect((await rounds('FUGLE')).filter((r) => r.codes[0] === code).length, `富果 ${code} 每輪一次`).toBeLessThanOrEqual(at.length + 1);
     await Promise.all(pages.map((p) => p.close()));
   });
 
@@ -183,7 +184,7 @@ test.describe('台股盤中', () => {
       const mine = all.filter((l) => l.ruleId === ids[i]).map((l) => [l.notifyStatus, l.errorMessage]);
       expect.soft(mine, r.name).toEqual(r.want === 'NONE' ? [] : [[r.want, r.reason ?? null]]);
     }
-    const sent = (await messages()).map((m) => m.text).filter((t) => t.includes('[智慧單]'));
+    const sent = (await messages()).map((m) => m.text).filter((t) => /^\[(智慧單|條件通知)\]/.test(t));
     expect(sent.map((t) => rules.find((r) => t.includes(` ${r.name} 條件`))?.name).sort(), '只通知正常的報價').toEqual(['正常', '除息日漲跌幅用基準價'].sort());
     expect(sql(`SELECT count(*) FROM smart_order_rule WHERE notified_count_today > 0`), '沒有判斷的不佔通知次數').toBe('2');
 
@@ -219,7 +220,8 @@ test.describe('台股盤中', () => {
     checkQuote((await quotes()).get('2330'), CLOSED_2330, '收盤後抓到的收盤價');
     await clearRequests();
     for (let i = 0; i < 8; i++) { await quotes(); await wait(10_000); }
-    expect(await rounds('TWSE_MIS'), '已經有收盤價就不再抓').toHaveLength(0);
+    // 006 起啟用中規則的股票也會補抓（前面案例留下的規則），只看自選股的 2330
+    expect((await rounds('TWSE_MIS')).filter((r) => r.codes.includes('2330')), '已經有收盤價就不再抓').toHaveLength(0);
   });
 });
 

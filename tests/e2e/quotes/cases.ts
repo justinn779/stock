@@ -174,14 +174,15 @@ const us = (price: number, change: number, changePct: number, referencePrice: nu
 export const US_WEEKEND: Bodies = {
   YAHOO: pick<Yahoo>({ AAPL: { price: 337.76, day: FRIDAY, time: '16:00:00', prev: 328.73 }, NVDA: { price: 141.22, day: FRIDAY, time: '16:00:00', prev: 137.77 },
     MSFT: { price: 0, day: FRIDAY, time: '16:00:00', prev: 498 } }, yahoo),
-  ALPACA: { AAPL: alpaca(337.7, FRIDAY, '15:59:58'), NVDA: alpaca(0, FRIDAY, '15:59:58'), TSLA: alpaca(393, FRIDAY, '15:59:58'), MSFT: alpaca(0, FRIDAY, '15:59:58') },
+  // TSLA 剛好 16:00:00 收盤那一秒，要採用；MSFT 是 16:00:01 的盤後成交，不能採用
+  ALPACA: { AAPL: alpaca(337.7, FRIDAY, '15:59:58'), NVDA: alpaca(0, FRIDAY, '15:59:58'), TSLA: alpaca(393, FRIDAY, '16:00:00'), MSFT: alpaca(501, FRIDAY, '16:00:01') },
   US_DAILY,
 };
 export const US_WEEKEND_EXPECTED: Record<string, Expected> = {
   AAPL: us(337.76, 9.03, 2.7469, 328.73, { source: 'YAHOO', checkSource: 'ALPACA', deviationPct: 0.0178, ...friday }), // 9.03 ÷ 328.73 = 2.74693…；0.06 ÷ 337.76 = 0.01776…
   NVDA: us(141.22, 3.45, 2.5042, 137.77, { source: 'YAHOO', ...friday }), // 3.45 ÷ 137.77 = 2.50417…；Alpaca 價格 0 不算
   TSLA: us(393, 7.9, 2.0514, 385.1, { source: 'ALPACA', ...friday }), // Yahoo 沒有資料；7.9 ÷ 385.1 = 2.05141…
-  MSFT: us(500, 2, 0.4016, 498, { source: 'DAILY_CLOSE', ts: null, ...friday }), // 兩邊都是 0；2 ÷ 498 = 0.40160…
+  MSFT: us(500, 2, 0.4016, 498, { source: 'DAILY_CLOSE', ts: null, ...friday }), // Yahoo 是 0、Alpaca 是盤後成交；2 ÷ 498 = 0.40160…
 };
 
 /** 台北 12/21 23:30 = 美東 10:30，盤中。 */

@@ -62,14 +62,18 @@ test.describe('台股盤中', () => {
   test('A3 不按更新也會看到新報價；多人同時開啟只抓一輪；讀取不等待', async ({ browser }) => {
     const codes: Code[] = ['2330', '2317', '6488'];
     await track(codes);
-    await setModes({ ...ALL_OK, FUGLE: 2 }); // 每檔 2 秒，抓一輪要好幾秒
+    await setModes({ ...ALL_OK, FUGLE: 6 }); // 每檔 6 秒（後端逾時 8 秒），讀取若在等抓取一定看得出來
     await restart(TW_NOW);
+    for (let i = 0; i < 5; i++) { await get('/api/symbols'); await get('/api/settings'); } // 剛啟動的後端先暖機，這些不會觸發抓報價
     await clearRequests();
 
     const t = Date.now();
+    await get('/api/quotes'); // 第一次讀取會開始背景補抓
+    note('第一次讀取', `${Date.now() - t} 毫秒`);
+    expect(Date.now() - t, '第一次讀取不能等抓取（富果一檔就要 6 秒）').toBeLessThan(5_000); // 剛啟動的後端第一次查詢本身要 0.3～2.3 秒（實測，富果正常時也一樣）
     const twenty = await Promise.all(Array.from({ length: 20 }, async () => { const s = Date.now(); await get('/api/quotes'); return Date.now() - s; }));
-    note('20 個同時讀取', `最慢 ${Math.max(...twenty)} 毫秒`);
-    expect(Math.max(...twenty), '讀取不能等抓取').toBeLessThan(1_500);
+    note('抓取進行中 20 個同時讀取', `最慢 ${Math.max(...twenty)} 毫秒`);
+    expect(Math.max(...twenty), '讀取不能等抓取').toBeLessThan(1_000);
     const ran = await get('/api/ingestion/run'); // 同時按「更新」，等同一輪
     expect(ran.status).toBe(200);
     note('更新按鈕', `${Date.now() - t} 毫秒`);
@@ -77,6 +81,7 @@ test.describe('台股盤中', () => {
     for (const code of codes) expect((await rounds('FUGLE')).filter((r) => r.codes[0] === code), `富果 ${code} 只抓一次`).toHaveLength(1);
     expect(await rounds('TWSE_MIS'), 'MIS 一批一次').toHaveLength(1);
 
+    await setModes({ FUGLE: 'ok' });
     // 5 個人開著網頁，不按任何按鈕
     const pages = await Promise.all(Array.from({ length: 5 }, () => browser.newPage()));
     await Promise.all(pages.map((p) => openPage(p)));
@@ -109,12 +114,11 @@ test.describe('台股盤中', () => {
     checkQuote((await quotes()).get('2317'), { price: 200, change: 2, changePct: 1.0101, source: 'TWSE_MIS', checkSource: null, status: 'OK' }, '富果回 500，改用 MIS');
 
     for (const [mode, label] of [['ok', '恢復'], ['hang', '沒有回應'], ['ok', '再次恢復']] as const) {
-      const before = (await rounds('TWSE_MIS')).length;
       await setModes({ FUGLE: mode });
       const t = Date.now();
-      await settle('TWSE_MIS', before + 1, 120_000);
       const want = mode === 'ok' ? { price: 200.5, source: 'FUGLE' } : { price: 200, source: 'TWSE_MIS' };
-      await expect.poll(async () => (await quotes()).get('2317'), { timeout: 60_000, message: `富果${label}` }).toMatchObject(want);
+      // 每 60 秒以上抓一輪，最慢下一輪換過來；沒有回應時要多等 8 秒逾時
+      await expect.poll(async () => (await quotes()).get('2317'), { timeout: 150_000, intervals: [2_000], message: `富果${label}` }).toMatchObject(want);
       note(`富果${label}`, `${((Date.now() - t) / 1000).toFixed(0)} 秒後採用 ${want.source}`);
     }
 

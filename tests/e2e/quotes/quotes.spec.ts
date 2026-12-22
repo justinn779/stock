@@ -144,7 +144,7 @@ test.describe('台股盤中', () => {
     expect((await quotes()).get('2317')!.status, '恢復').toBe('OK');
   });
 
-  test('A4 智慧單：過期、來源不一致、收盤、沒有報價都不通知，並記錄原因', async ({ page }) => {
+  test('A4 條件通知：過期、來源不一致、收盤、沒有報價都不通知，並記錄原因', async ({ page }) => {
     const codes: Code[] = ['2330', '1817', '2603', '1101', '2882', '1234'];
     await track(codes);
     await setBodies(TW_OPEN);
@@ -189,7 +189,8 @@ test.describe('台股盤中', () => {
     expect(sql(`SELECT count(*) FROM smart_order_rule WHERE notified_count_today > 0`), '沒有判斷的不佔通知次數').toBe('2');
 
     await openPage(page);
-    await page.getByText(/觸發歷史/).first().click();
+    await page.getByRole('tablist', { name: '主分頁' }).getByRole('tab', { name: '條件通知' }).click(); // 005 主分頁
+    await page.getByText(/通知紀錄/).first().click();
     await expect(page.locator('.smart-order-trigger-item').filter({ hasText: '未判斷：報價已過期' })).toHaveCount(1);
     await expect(page.locator('.smart-order-trigger-item').filter({ hasText: '未判斷：報價來源不一致' })).toHaveCount(3);
     await expect(page.locator('.smart-order-trigger-item').filter({ hasText: '通知失敗' })).toHaveCount(0);

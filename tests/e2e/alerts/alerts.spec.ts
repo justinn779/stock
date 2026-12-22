@@ -187,6 +187,7 @@ test('A7 報價有問題時不通知並顯示原因；恢復後下一次檢查�
 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
+  await page.getByRole('tablist', { name: '主分頁' }).getByRole('tab', { name: '條件通知' }).click(); // 005 主分頁
   const item = (name: string) => page.locator('.smart-order-rule-item').filter({ has: page.getByText(name, { exact: true }) }).locator('.smart-order-last-check');
   await expect(item('過期')).toContainText(/\d\d:\d\d 未判斷：報價已過期/);
   await expect(item('來源不一致')).toContainText('未判斷：報價來源不一致');

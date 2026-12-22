@@ -10,6 +10,7 @@ import {
   type SaveSmartOrderRuleInput,
 } from '../api';
 import type { IndicatorCatalogEntry, SmartOrderCondition, SmartOrderRule, SmartOrderTriggerLog, TelegramStatus, TrackedSymbol } from '../types';
+import { lastCheckView } from '../lastCheckFormat';
 import { BellIcon, ChevronIcon, PlusIcon, TrashIcon } from './Icons';
 
 const SIGNAL_LIGHT_VALUES = ['紅', '黃紅', '綠', '黃藍', '藍'];
@@ -141,6 +142,7 @@ export function SmartOrderPanel({ trackedSymbols, showToast }: Props) {
               <div className="smart-order-rule-meta">
                 {ruleStatusText(rule)} · 每日上限 {rule.maxNotificationsPerDay} 次 · 今日已發 {rule.notifiedCountToday} 次
               </div>
+              <LastCheckLine rule={rule} />
             </div>
             <div className="smart-order-rule-actions">
               <label className="smart-order-toggle">
@@ -192,11 +194,17 @@ export function SmartOrderPanel({ trackedSymbols, showToast }: Props) {
   );
 }
 
+function LastCheckLine({ rule }: { rule: SmartOrderRule }) {
+  const view = lastCheckView(rule.lastCheck);
+  if (!view) return null;
+  return <div className={`smart-order-rule-meta smart-order-last-check ${view.warning ? 'quote-warning' : ''}`}>{view.text}</div>;
+}
+
 function ruleStatusText(rule: SmartOrderRule): string {
-  const today = new Date().toISOString().slice(0, 10);
   if (!rule.active) return '已停用';
-  if (rule.armedDate === today) return '今日已武裝';
-  return '待隔日條件成立';
+  // v5 的 armedToday 依該市場的當地日期；舊版後端沒有這個欄位時才用瀏覽器的今天比較
+  const armed = rule.armedToday ?? rule.armedDate === new Date().toISOString().slice(0, 10);
+  return armed ? '今日已武裝' : '待隔日條件成立';
 }
 
 function ruleToInput(rule: SmartOrderRule, overrides: Partial<SaveSmartOrderRuleInput> = {}): SaveSmartOrderRuleInput {

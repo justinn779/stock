@@ -197,6 +197,15 @@ export interface IndicatorCatalogEntry {
   valueType: 'NUMBER' | 'STRING';
 }
 
+export interface SmartOrderLastCheck {
+  checkedAt: string;
+  stage: 'EOD' | 'INTRADAY';
+  result: 'MET' | 'NOT_MET' | 'SKIPPED';
+  price: number | null;
+  quoteTs: string | null;
+  skipReason: string | null;
+}
+
 export interface SmartOrderRule {
   id: number;
   name: string;
@@ -211,6 +220,9 @@ export interface SmartOrderRule {
   notifiedCountToday: number;
   lastTriggerDate: string | null;
   armedDate: string | null;
+  /** v5 新增；舊版後端沒有這兩個欄位 */
+  armedToday?: boolean;
+  lastCheck?: SmartOrderLastCheck | null;
   createdAt: string;
   updatedAt: string;
 }

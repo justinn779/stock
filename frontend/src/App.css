@@ -1881,3 +1881,28 @@ button:disabled {
 .smart-order-trigger-status.skipped {
   color: var(--text-secondary);
 }
+
+/* ---------- 條件通知：最後檢查 ---------- */
+
+.smart-order-rule-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.smart-order-last-check.quote-warning {
+  color: var(--warning);
+}
+
+@media (max-width: 767px) {
+  /* 規則列改成上下兩行，否則名稱與「最後檢查」會被擠成一字一行 */
+  .smart-order-rule-item {
+    flex-wrap: wrap;
+  }
+  .smart-order-rule-main {
+    flex: 1 1 100%;
+  }
+  .smart-order-rule-actions {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
+}

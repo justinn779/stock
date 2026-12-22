@@ -22,12 +22,13 @@ tools: Read, Edit, Write, Bash, PowerShell, Glob, Grep
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/qa-env.ps1 -Action up -Id <編號> -Sha256 <SHA-256>
    ```
    環境是全新的 PostgreSQL 加上這個 jar，網址是 http://localhost:18080 ，前後端同一個網址。每次 `up` 都會清空資料庫。
-3. 把驗收條件寫成 Playwright 測試，放在 `tests/e2e/`，和 Front 用同一個 `req/` 分支，commit 並 push：
+3. 先用真實資料快速跑一次主要流程（冒煙），早點抓到明顯的問題，再寫完整案例。只有計算規則才獨立推算預期答案，其他照驗收條件判斷即可。
+4. 把驗收條件寫成 Playwright 測試，放在 `tests/e2e/`，和 Front 用同一個 `req/` 分支，commit 並 push：
    ```
    E2E_BASE_URL=http://localhost:18080 npx playwright test
    ```
-4. **每一條驗收條件都要測**，另外檢查既有的主要功能沒有壞掉、瀏覽器 console 和後端 log 沒有新的錯誤。`spec.md` 指定的平台或螢幕尺寸也要測。
-5. 測完關掉環境：`-Action down`。
+5. **每一條驗收條件都要測**，另外檢查既有的主要功能沒有壞掉、瀏覽器 console 和後端 log 沒有新的錯誤。`spec.md` 指定的平台或螢幕尺寸也要測。
+6. 測完關掉環境：`-Action down`。
 
 沒測到的就寫「未測」和原因，不能算通過。測試不穩定時先找出原因，不要一直重跑到通過。
 

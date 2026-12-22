@@ -10,7 +10,7 @@
 | PM（主 session） | 檢查 spec、挑模型、派工、接收 QA 回報 | `stock-spec`：`spec.md`、`status.md`、`decisions.md` |
 | SA | 把 spec 拆成前後端工作、維護 API 合約 | `stock-spec`：`front.md`、`back.md`、`api.md` |
 | Front | React 網頁 | `stock`：`frontend/` |
-| Back | Spring Boot、資料表與 migration、把 React build 包進 jar、打包部署檔 | `stock-backend` |
+| Back | Spring Boot、資料表與 migration、把 React build 包進 jar | `stock-backend` |
 | QA | 在 Windows 的 Docker 測試環境驗收 | `stock`：`tests/e2e/`；`stock-spec`：`Fix.md`、`qa-report.md`、`evidence/` |
 
 三個 repo 放在同一層目錄：`stock`（這裡，也是團隊的家）、`../stock-backend`、`../stock-spec`。
@@ -21,10 +21,12 @@
 Josh 整理 spec.md → PM 檢查、回問 → 【審核① Josh 確認 spec】
 → SA 拆 front.md / back.md 進 git → Front、Back 同時開工 → Back 包成 jar（含 React）
 → QA 測這個 jar ─ 不通過：寫 Fix.md，退回 Front／Back，修好再包、再測
-               └ 通過：回報 PM → Back 用「同一個 jar」打包部署檔 → 【審核② Josh 手動部署】
+               └ 通過：回報 PM → 【審核② Josh 同意上線】→ 合併兩個 PR、Render 部署、前端 workflow
 ```
 
-- **人工審核點只有這兩個。** 中間不停下來等核准：SA 拆完直接開工，QA 通過直接打包。
+- 不再打包部署檔：Render 直接從 `stock-backend` 的 main 建置，前端由 GitHub Pages workflow 部署。
+
+- **人工審核點只有這兩個。** 中間不停下來等核准：SA 拆完直接開工，QA 通過直接請 Josh 同意上線。
 - 唯一的例外是流程走不下去：退回 3 次後仍不通過，或發現已確認的 spec 本身要改。這時 PM 停下來通知 Josh。
 - QA 通過或不通過，都要回報 PM。
 
@@ -32,10 +34,15 @@ Josh 整理 spec.md → PM 檢查、回問 → 【審核① Josh 確認 spec】
 `spec.md`、`front.md`、`back.md`、`Fix.md`、`qa-report.md`、`status.md`。範本在 `stock-spec/templates/`。
 隊友斷線後無法恢復，所以**進度以檔案為準**，重開時讀 `status.md` 接續。
 
+**每份需求開新對話**，避免反覆讀寫過長的對話。開始時先讀專案簡介，不用重讀全部程式碼：
+前端 `docs/frontend-brief.md`（這個 repo）、後端 `../stock-backend/docs/backend-brief.md`。
+做完一份需求的人，順手把自己那份簡介更新到最新（1 萬字元內），和程式一起進 PR。
+
 ## 分支與合併
 
 - `stock` 和 `stock-backend` 都用同名分支 `req/<編號>-<簡述>`，從最新的 `origin/main` 開。
 - Front、Back 各開一個 PR，讓 CI 跑起來。**任何 agent 都不合併 PR**；Josh 在審核② 部署時一起合併。
+  唯一例外：Josh 在對話中對「這一次部署」明確授權 PM 用瀏覽器代為合併與部署。授權只限那一次，下次要重新取得。
 - `stock-spec` 直接推 `main`。多個角色共用同一份 checkout，所以只 `git add` 自己的檔案，推之前先 `git pull --rebase`。
 - 工作目錄有不是自己造成的未提交變更時，不要 stash、還原或覆蓋，回報 PM。
 
@@ -47,6 +54,7 @@ Josh 整理 spec.md → PM 檢查、回問 → 【審核① Josh 確認 spec】
   2. 把連結傳給 PM，由 PM 用 SendMessage 通知對方去看。
   3. 結論寫回同一個 Issue。
 - 等回覆時先做不受影響的部分。
+- **隊友之間直接交接**（例如 Front 完成直接通知 Back 打包），同時讓 PM 知道；PM 不重做別人已經做過的核對。
 - 桌面版每個角色是獨立視窗，互傳訊息時 `to` 用 PM 給的名單裡的 `local_…` id。
 
 ## 所有角色都不能做的事
@@ -59,10 +67,10 @@ Josh 整理 spec.md → PM 檢查、回問 → 【審核① Josh 確認 spec】
 ## 專案資訊
 
 個人使用的原型系統：抓台美股報價、多來源洗價，疊加技術／籌碼／基本面／總經四個維度算買賣建議分數，
-並有回測與智慧單 Telegram 通知。完整背景與已知問題見 [HANDOFF.md](HANDOFF.md)（寫於拆 repo 之前，`backend/` 現在是 `stock-backend` 的根目錄）。
+並有回測與智慧單 Telegram 通知。現況以專案簡介為準：[前端](docs/frontend-brief.md)、後端 `../stock-backend/docs/backend-brief.md`。[HANDOFF.md](HANDOFF.md) 寫於拆 repo 之前，已過時，只在簡介沒寫到時參考。
 
 - **前端**（`frontend/`）：React 19、TypeScript、Vite 8、Recharts、oxlint。`npm run dev`、`npm run build`、`npm run lint`。
 - **後端**（`../stock-backend`）：Java 17、Spring Boot 4、Maven wrapper、Flyway；本機用 H2，測試與正式環境用 PostgreSQL。`./mvnw.cmd test`、`./mvnw.cmd spring-boot:run`。
 - **外部 HTTP 呼叫**一律用 `ExternalHttpClients.timeoutBuilder()`（曾因沒設逾時卡死整個後端）。
-- **打包與測試環境**（都在 `../stock-backend/scripts/`）：`package.ps1` 產生 jar 與部署檔、`qa-env.ps1` 開關 Docker 測試環境。
+- **打包與測試環境**（都在 `../stock-backend/scripts/`）：`package.ps1 -Stage jar` 產生測試用 jar、`qa-env.ps1` 開關 Docker 測試環境。
 - 本機沒有 `pwsh`，PowerShell 腳本一律用 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File <腳本>` 執行；含中文的 `.ps1` 要存成 UTF-8 with BOM。

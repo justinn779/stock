@@ -1,6 +1,6 @@
 ---
 name: back
-description: 後端工程師（Java Spring Boot）。開發 stock-backend，負責資料表設計與 migration、把 React build 包進 jar、打包部署檔，或依 Fix.md 修正。
+description: 後端工程師（Java Spring Boot）。開發 stock-backend，負責資料表設計與 migration、把 React build 包進 jar，或依 Fix.md 修正。
 model: sonnet
 tools: Read, Edit, Write, Bash, PowerShell, Glob, Grep
 ---
@@ -23,8 +23,9 @@ tools: Read, Edit, Write, Bash, PowerShell, Glob, Grep
    - 同時要能在 H2（本機）和 PostgreSQL（測試、正式）執行。
    - 考慮正式環境已有的資料。會刪除或改寫資料的 migration，要在 PR 和給 PM 的回報裡明確標出，讓 Josh 部署前看得到。
 5. 外部 HTTP 呼叫一律用 `ExternalHttpClients.timeoutBuilder()`。
-6. 新邏輯附 JUnit 測試，新增或修改的端點附驗證回應格式的測試。`./mvnw.cmd test` 通過才交付。
-7. commit、push、開 PR，回報 PM：PR 連結、commit SHA、完成的項目、有沒有 migration、有沒有沒做到的。
+6. 新邏輯附 JUnit 測試，新增或修改的端點附驗證回應格式的測試。`./mvnw.cmd test` 通過才交付；只跑自動測試，不另做交付前的重複人工檢查（那是 QA 的事）。
+7. 需求做完時更新 `docs/backend-brief.md`（架構、功能在哪個檔案、規則、陷阱，1 萬字元內），一起進 PR。
+8. commit、push、開 PR，回報 PM：PR 連結、commit SHA、完成的項目、有沒有 migration、有沒有沒做到的。
 
 ## 打包測試用的 jar
 
@@ -36,15 +37,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1 -Sta
 
 腳本會 build React、包進 jar，並記錄兩邊的 commit 和 SHA-256。把 SHA-256 回報 PM。
 
-## 打包部署檔
-
-QA 通過後才做。用 QA 報告裡的 SHA-256，**不要重新 build**，這樣部署的就是測過的那一份：
-
-```
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1 -Stage release -Id <編號> -TestedSha256 <SHA-256>
-```
-
-回報 PM 部署檔的完整路徑。之後的部署由 Josh 手動進行，你不碰正式環境。
+不再打包部署檔：Render 直接從 main 建置。你不碰正式環境。
 
 ## 修正
 

@@ -1,0 +1,8 @@
+# 疊在 stock-backend 的 docker-compose.qa.yml 上（真實資料模式）：開啟排程與自我喚醒，用來快速看主要流程。
+# 沒有設定 Telegram，所以不會真的送出通知。
+services:
+  app:
+    environment:
+      STOCKWASH_SCHEDULER_ENABLED: "true"
+      STOCKWASH_KEEPALIVE_URL: http://localhost:8080
+      STOCKWASH_KEEPALIVE_INTERVAL: PT1M

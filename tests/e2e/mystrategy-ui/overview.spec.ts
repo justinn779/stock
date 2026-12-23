@@ -689,6 +689,14 @@ test('PM 追加：參數錯誤時使用者看到中文說明，不是欄位代�
     note('400 訊息', `${name}：${r.body.message}（field ${r.body.field}）`);
     if (CODE.test(r.body.message)) coded.push(`${name}：${r.body.message}`);
   }
+  // 007-3 今天的選股的 400（不認得的設定、缺少策略），以及策略內容錯誤
+  for (const [name, body] of [['選股：不認得的設定', { strategy: DEFAULT, extra: 1 }], ['選股：缺少策略', {}],
+    ['選股：持有 61 天', { strategy: { ...DEFAULT, exit: { ...DEFAULT.exit, maxHoldingDays: 61 } } }]] as const) {
+    const r = await api<{ code: string; message: string; field: string | null }>('POST', '/api/my-strategy/picks', body);
+    expect(r.status, name).toBe(400);
+    note('400 訊息', `${name}：${r.body.message}（field ${r.body.field}）`);
+    if (CODE.test(r.body.message)) coded.push(`${name}：${r.body.message}`);
+  }
   // 畫面：前端自己的檢查訊息，以及收到後端 400 時顯示的內容
   const page = await fresh(browser);
   await page.goto('/');

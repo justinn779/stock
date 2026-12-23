@@ -24,7 +24,7 @@ import type {
   UsFundamentalMetric,
   UsMacroIndicator,
 } from './types';
-import type { MyStrategyOptions, StrategyInput, Trial, TrialTradePage } from './myStrategy/types';
+import type { MyStrategyOptions, StrategyInput, Trial, TrialTradePage, Picks, TemplateList } from './myStrategy/types';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
 // 後端某些抓取資料的 /run 端點會依序呼叫多個外部來源，正常情況下可能要數十秒；
@@ -355,4 +355,18 @@ export async function fetchTrial(id: string): Promise<Trial> {
 
 export async function fetchTrialTrades(id: string, page = 0, size = 50): Promise<TrialTradePage> {
   return (await myStrategyRequest<TrialTradePage>(`/trials/${encodeURIComponent(id)}/trades?page=${page}&size=${size}`)).data;
+}
+
+export async function fetchPicks(strategy: StrategyInput): Promise<Picks> {
+  return (
+    await myStrategyRequest<Picks>('/picks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ strategy }),
+    })
+  ).data;
+}
+
+export async function fetchTemplates(): Promise<TemplateList> {
+  return (await myStrategyRequest<TemplateList>('/templates')).data;
 }

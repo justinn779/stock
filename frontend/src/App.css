@@ -2583,3 +2583,79 @@ button:disabled {
     flex: 1 1 140px;
   }
 }
+
+/* ---------- 總覽（007-3） ---------- */
+.ov-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ov-home h2 {
+  margin: 0 0 8px;
+}
+.ov-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ov-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+.ov-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ov-chips .segment-tab {
+  min-height: 36px;
+}
+.ov-section {
+  margin-top: 14px;
+}
+.ov-section h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.ov-main h3 {
+  font-size: 17px;
+}
+.ov-notes {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.ov-ranking {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.ov-ranking th,
+.ov-ranking td {
+  padding: 6px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.ov-ranking td:nth-child(3),
+.ov-ranking td:nth-child(4),
+.ov-ranking td:nth-child(5) {
+  white-space: nowrap;
+}
+.ov-source {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted, #8b949e);
+}
+.ov-bench {
+  background: color-mix(in srgb, var(--border) 35%, transparent);
+}
+@media (max-width: 767px) {
+  .ov-ranking th,
+  .ov-ranking td {
+    padding: 5px 4px;
+    font-size: 12px;
+  }
+}

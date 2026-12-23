@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { copyStrategy, loadStore, removeStrategy, STORAGE_KEY, upsertStrategy, writeStore, type LoadProblem } from './storage';
-import type { MyStrategiesStore, StrategyInput } from './types';
+import type { HomeView, MyStrategiesStore, StrategyInput } from './types';
 
 export interface SaveInput {
   id: string | null;
   name: string;
   principal: number;
   strategy: StrategyInput;
+  sourceTemplateId?: string | null;
 }
+
+/** 同一個分頁裡有兩處（總覽、我的策略）在讀寫，寫入後用這個事件通知對方；storage 事件只會傳給別的分頁。 */
+export const STORE_CHANGED_EVENT = 'stockwash:myStrategies-changed';
 
 export type ActionResult = { ok: true; id: string } | { ok: false; error: string };
 
@@ -20,8 +24,13 @@ export function useMyStrategies() {
     const onStorage = (e: StorageEvent) => {
       if (e.key === null || e.key === STORAGE_KEY) setLoaded(loadStore());
     };
+    const onLocal = () => setLoaded(loadStore());
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    window.addEventListener(STORE_CHANGED_EVENT, onLocal);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener(STORE_CHANGED_EVENT, onLocal);
+    };
   }, []);
 
   /** 每次都讀最新內容再改，不用 state 裡可能已過期的副本。 */
@@ -37,6 +46,7 @@ export function useMyStrategies() {
     const written = writeStore(out.store);
     if (!written.ok) return { ok: false, error: written.error };
     setLoaded({ store: out.store, problem: null, backedUp: false });
+    window.dispatchEvent(new Event(STORE_CHANGED_EVENT));
     return { ok: true, id: out.id };
   }, []);
 
@@ -47,6 +57,21 @@ export function useMyStrategies() {
     [mutate],
   );
 
+  /** 記住首頁用哪一個策略、哪一種主角。 */
+  const setHome = useCallback(
+    (patch: { strategyId?: string | null; view?: HomeView }) =>
+      mutate((s) => ({
+        ok: true,
+        id: patch.strategyId ?? s.homeStrategyId ?? '',
+        store: {
+          ...s,
+          homeStrategyId: patch.strategyId === undefined ? s.homeStrategyId : patch.strategyId,
+          homeView: patch.view ?? s.homeView,
+        },
+      })),
+    [mutate],
+  );
+
   const problem: LoadProblem | null = loaded.problem;
-  return { store, problem, backedUp: loaded.backedUp, save, copy, remove };
+  return { store, problem, backedUp: loaded.backedUp, save, copy, remove, setHome };
 }

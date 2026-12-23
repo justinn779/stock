@@ -199,7 +199,7 @@ const pct = (x: number | null) => (x === null ? '—' : `${x.toFixed(2)}%`);
 const signed = (x: number | null) => (x === null ? '—' : `${x > 0 ? '+' : ''}${x.toFixed(2)}%`);
 
 export async function openStrategy(page: Page) {
-  // 005：重新整理後回到預設的「個股」，先切回每日選股
+  // 重新整理後回到預設頁（007-3 起是「總覽」），先切回每日選股
   await mainTab(page, '每日選股');
   await page.locator('.screener-panel').getByRole('tab', { name: '選股策略', exact: true }).click();
   await expect(page.getByRole('region', { name: '目前版本' })).toBeVisible();

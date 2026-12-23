@@ -16,6 +16,7 @@ vi.mock('./api', async () => {
     'runPriceIngestion', 'runSignals', 'runUsChipIngestion', 'runUsFundamentalIngestion', 'runUsMacroIngestion', 'runUsPriceIngestion',
     'fetchScreenerSignals', 'fetchScreenerPredictions', 'fetchScreenerPerformance', 'fetchStrategy', 'fetchTuningRuns',
     'fetchIndicatorCatalog', 'fetchSmartOrderRules', 'fetchSmartOrderTriggers', 'fetchTelegramStatus',
+    'fetchTemplates', 'fetchPicks', 'fetchMyStrategyOptions',
   ];
   return Object.fromEntries(names.map((n) => [n, vi.fn()]));
 });
@@ -75,6 +76,7 @@ beforeEach(() => {
   mocked.fetchBacktest.mockResolvedValue(null as never);
   mocked.fetchStandardScore.mockResolvedValue(null as never);
   mocked.fetchTelegramStatus.mockResolvedValue({ botConfigured: true, bound: true, boundCount: 1 });
+  mocked.fetchTemplates.mockResolvedValue({ dataDate: null, principals: [], templates: [], benchmark: null, disclaimer: '' });
   mocked.fetchScreenerSignals.mockResolvedValue(signals());
   mocked.fetchScreenerPredictions.mockResolvedValue({ items: [], page: 0, size: 30, totalItems: 0, totalPages: 0 });
 });
@@ -93,8 +95,12 @@ function mainTab(name: string) {
 }
 
 describe('App 主分頁', () => {
-  it('預設停在個股；三個主分頁都能切換', async () => {
+  it('預設停在總覽；各個主分頁都能切換', async () => {
     renderApp();
+    expect(mainTab('總覽')).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('tabpanel', { name: '總覽' })).toBeVisible();
+
+    await userEvent.click(mainTab('個股'));
     expect(mainTab('個股')).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByRole('tabpanel', { name: '個股' })).toBeVisible();
 

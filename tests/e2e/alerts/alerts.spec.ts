@@ -204,7 +204,7 @@ test('A7 報價有問題時不通知並顯示原因；恢復後下一次檢查�
   await expect.poll(async () => (await sent('過期')).length, { timeout: 60_000 }).toBe(1);
   note('恢復', fixed ? `${fixed.checkedAt} 判斷` : '');
   await page.reload();
-  await page.getByRole('tablist', { name: '主分頁' }).getByRole('tab', { name: '條件通知' }).click(); // 005：重新整理後回到個股
+  await page.getByRole('tablist', { name: '主分頁' }).getByRole('tab', { name: '條件通知' }).click(); // 重新整理後回到預設頁（007-3 起是總覽）
   await expect(item('過期')).toContainText(/最後檢查 (\d\d\/\d\d )?\d\d:\d\d，價格 81\.00/);
 });
 

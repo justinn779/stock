@@ -1,15 +1,14 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { up } from '../screener/env.ts';
-import { admin, runDaily } from '../strategy/checks.ts';
+import { admin } from '../strategy/checks.ts';
 import { DEFAULT, EDITED, NONE_TODAY, SHORT_ONLY } from './cases.ts';
-import { benchPct, expectedPicks, FRIDAY, prepare, TRIAL_DAYS, type Data, type StrategyInput } from './fixtures.ts';
+import { benchPct, expectedPicks, FRIDAY, prepare, type Data, type StrategyInput } from './fixtures.ts';
 import {
   api, BACKUP, checkResult, editor, fillEditor, getStore, KEY, mainTab, money, overview, pageOverflow, pct, PICKS_NOTE, price, runTrialInPage,
   saved, score, setStore, STORAGE_NOTE, tabs, trackTrials, trial, watchConsole, type Options, type Picks, type TemplateList, type Trial,
 } from './ui.ts';
 
 // 需求 007-2、007-3 的 A1、A2、A4、A5（畫面），固定資料。A3、A6（引擎與容量）在 007-1 的 tests/e2e/mystrategy。
-// 一個環境依序執行：12/11（五）晚上每日選股 → 快照（試算 20 個選股日）→ 畫面。
+// 環境由 setup.ts 準備（12/11（五）晚上每日選股、快照、試算 20 個選股日；第二次起還原資料庫快照）。
 // 不用 serial：一項失敗時後面照樣執行。失敗後 worker 會重開，所以模組裡的資料都要能重建。
 test.setTimeout(900_000);
 
@@ -26,20 +25,6 @@ async function fresh(browser: Browser, width = 1366) {
 }
 const shot = (page: Page, name: string) => page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
 const options = async () => (await api<Options>('GET', '/api/my-strategy/options')).body;
-
-test('準備：固定資料、每日選股、快照', async () => {
-  test.setTimeout(1_800_000);
-  const d = fixture();
-  Object.assign(process.env, {
-    STOCKWASH_LAB_TRIAL_DAYS: String(TRIAL_DAYS), STOCKWASH_LAB_LIMIT_PER_MINUTE: '1000', STOCKWASH_LAB_LIMIT_PER_HOUR: '1000',
-    STOCKWASH_LAB_LIMIT_GLOBAL_PER_HOUR: '1000',
-  });
-  up(`${FRIDAY}T22:07`, d.folder, process.env.QA_ID ?? '007-23');
-  await runDaily(FRIDAY);
-  const t = await trial(100_000, DEFAULT, 1_500_000);
-  expect(t.dataDate).toBe(FRIDAY);
-  note('環境', `資料日 ${t.dataDate}，試算期間 ${t.result!.from}～${t.result!.to}`);
-});
 
 test('options：範圍與預設值', async () => {
   const o = await options();

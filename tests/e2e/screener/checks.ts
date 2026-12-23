@@ -185,8 +185,8 @@ const signedPct = (x: number | null) => (x === null ? '—' : `${x > 0 ? '+' : '
 export const targetPct = (x: number | null, direction: Direction) => (x === null ? '—' : `${direction === 'SHORT' ? '-' : '+'}${Math.abs(x).toFixed(2)}%`);
 const score = (x: number) => `${x >= 0 ? '+' : ''}${x.toFixed(2)}`;
 
-/** 005：切換主分頁（個股／每日選股／條件通知）。 */
-export async function mainTab(page: Page, name: '個股' | '每日選股' | '條件通知') {
+/** 005：切換主分頁（007 加上總覽、我的策略）。 */
+export async function mainTab(page: Page, name: '總覽' | '個股' | '每日選股' | '我的策略' | '條件通知') {
   const tab = page.getByRole('tablist', { name: '主分頁' }).getByRole('tab', { name, exact: true });
   await tab.click();
   await expect(tab).toHaveAttribute('aria-selected', 'true');

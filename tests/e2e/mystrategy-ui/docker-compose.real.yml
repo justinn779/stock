@@ -1,0 +1,8 @@
+# 疊在 stock-backend 的 docker-compose.qa.yml 上（真實資料模式）：007-2、007-3 的快速檢查。
+# 試算天數縮成 20 天，第一次每日選股補的資料就夠；後端限制 512 MB、不給 swap（和 Render 相同）。
+services:
+  app:
+    mem_limit: 512m
+    memswap_limit: 512m
+    environment:
+      STOCKWASH_LAB_TRIAL_DAYS: "20"

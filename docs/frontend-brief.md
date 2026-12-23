@@ -92,3 +92,9 @@ React 19、TypeScript、Vite 8、Recharts、Vitest + Testing Library（jsdom）�
     - `picksPerDirection`、`skipLimitLocked` 不上畫面，但儲存與送出都要保留原值；沒有條件時 `conditionsFail` 強制 false、非 FIXED 時 `amountPerStock` 為 null（`normalizeStrategy`）。
     - 技術面比重畫面是百分比（技術面 50、籌碼面 30），內部存 0.5。賺賠同字級（`.ms-big`），虧損不縮小；策略實線、大盤虛線並附圖例文字。
     - class 前綴 `.ms-`。測試假資料在 `myStrategy/fixtures.ts`，只給測試用。
+14. **總覽（007-3，`src/overview/`）**：
+    - 「總覽」是預設主分頁。沒存過策略時用 `GET /templates`：有範本顯示金額與範本切換（預先算好的結果，不查逐筆明細）；`templates` 是空陣列時只顯示大盤的一年金額與走勢＋「建立自己的策略」，不用系統 v1 代替。
+    - 存過策略時 `homeStrategyId`、`homeView` 存在 `stockwash.myStrategies`，由 `useMyStrategies().setHome` 寫入。總覽和「我的策略」各有一份 hook，同分頁用 `STORE_CHANGED_EVENT` 同步（`storage` 事件只傳給別的分頁）。
+    - 三個區塊依序載入：主角先，另外兩個等前面的完成（`onSettled`）。策略排行一次只送一個試算，不在畫面上（`useOnScreen`）不送。
+    - 前往「我的策略」用 `IncomingEdit`（`draft` 範本或 `open` 已存策略），由 `App` 暫存、`MyStrategyPanel` 套用後清掉。
+    - 既有 E2E 假設第一頁是個股，007-3 改預設頁後要 QA 配合。

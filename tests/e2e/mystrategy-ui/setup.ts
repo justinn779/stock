@@ -6,8 +6,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { up } from '../screener/env.ts';
-import { runDaily } from '../strategy/checks.ts';
+import { auth, get, up } from '../screener/env.ts';
+import { post, runDaily } from '../strategy/checks.ts';
 import { DEFAULT } from './cases.ts';
 import { FRIDAY, prepare, TRIAL_DAYS } from './fixtures.ts';
 import { api, trial } from './ui.ts';
@@ -19,6 +19,22 @@ const STAMP = path.join(DIR, 'db.sha256');
 const PG = ['exec', 'stock-qa-postgres-1'];
 const psql = (sql: string) => execFileSync('docker', [...PG, 'psql', '-q', '-v', 'ON_ERROR_STOP=1', '-U', 'stockwash', '-d', 'stockwash_qa', '-c', sql], { stdio: 'inherit' });
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+interface SnapshotRun { id: number; status: string; message: string | null }
+/** 平日 21:30 後每日選股只自動補當天的快照，其餘手動補。自動那次還在跑時觸發會拿到同一個，所以等它結束再觸發（007-1 QA 的做法）。 */
+async function fillSnapshots() {
+  for (let i = 0; i < 5; i++) {
+    const r = await post<SnapshotRun & { code?: string }>('/api/my-strategy/snapshot-runs', undefined, auth);
+    console.log(`補快照 ${r.status} ${r.body.status ?? r.body.code} ${r.body.message ?? ''}`);
+    if (r.status === 409) { await sleep(3_000); continue; }
+    if (r.status === 200) return;
+    if (r.status !== 202) throw new Error(`補快照 ${r.status} ${JSON.stringify(r.body)}`);
+    let run = r.body;
+    while (run.status === 'RUNNING') { await sleep(1_000); run = (await get<SnapshotRun>(`/api/my-strategy/snapshot-runs/${run.id}`, auth)).body; }
+    console.log(`補快照 #${run.id} ${run.status} ${run.message ?? ''}`);
+    if (run.status === 'COMPLETED' && !/還缺/.test(run.message ?? '')) return;
+  }
+}
 
 export default async function setup() {
   const sha = process.env.QA_SHA256!.toUpperCase();
@@ -39,6 +55,7 @@ export default async function setup() {
     console.log(`已還原資料庫快照 ${DUMP}`);
   } else {
     await runDaily(FRIDAY);
+    await fillSnapshots();
   }
   const t = await trial(100_000, DEFAULT, 1_500_000);
   if (t.dataDate !== FRIDAY) throw new Error(`資料日 ${t.dataDate}，預期 ${FRIDAY}`);

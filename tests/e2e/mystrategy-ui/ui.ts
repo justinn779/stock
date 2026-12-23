@@ -37,7 +37,10 @@ export async function trial(principal: number, strategy: StrategyInput, timeout 
   const deadline = Date.now() + timeout;
   for (;;) {
     const r = await api<Trial>('POST', '/api/my-strategy/trials', { principal, strategy });
-    if ((r.status === 503 || r.status === 409) && Date.now() < deadline) { await sleep(5_000); continue; }
+    if ((r.status === 503 || r.status === 409 || r.status === 429) && Date.now() < deadline) {
+      await sleep(Math.max(5, Number(r.headers.get('Retry-After') ?? 0)) * 1000);
+      continue;
+    }
     expect([200, 202], JSON.stringify(r.body)).toContain(r.status);
     let t = r.body;
     while (['QUEUED', 'RUNNING'].includes(t.status)) {

@@ -18,6 +18,7 @@ const signed = (x: number) => `${x > 0 ? '+' : ''}${x.toFixed(2)}`;
 export async function openPage(page: Page, width = 1366) {
   await page.setViewportSize({ width, height: width < 500 ? 812 : 900 });
   await page.goto('/');
+  await page.getByRole('tablist', { name: '主分頁' }).getByRole('tab', { name: '個股', exact: true }).click(); // 007-3：第一頁是總覽
   await expect(page.locator('.watchlist-row').first()).toBeVisible({ timeout: 30_000 });
 }
 export const row = (page: Page, code: string) => page.locator('.watchlist-row').filter({ has: page.locator('.watchlist-row-main', { hasText: code }) });

@@ -21,6 +21,7 @@ test('開首頁 → 搜尋並加入自選股 → 看到評分卡', async ({ page
 
   await test.step('A3 首頁與內建自選股', async () => {
     await page.goto('/');
+    await page.getByRole('tablist', { name: '主分頁' }).getByRole('tab', { name: '個股', exact: true }).click(); // 007-3：第一頁是總覽
     await expect(page.getByRole('heading', { name: '台美股儀表板' })).toBeVisible();
     await expect(rows).toHaveCount(BUILT_IN.length);
     for (const code of BUILT_IN) await expect(row(code)).toHaveCount(1);

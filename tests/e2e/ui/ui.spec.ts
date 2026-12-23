@@ -24,7 +24,7 @@ function watchConsole(page: Page) {
 }
 
 const tabs = (page: Page) => page.getByRole('tablist', { name: '主分頁' });
-async function mainTab(page: Page, name: '個股' | '每日選股' | '條件通知') {
+async function mainTab(page: Page, name: '總覽' | '個股' | '每日選股' | '我的策略' | '條件通知') {
   const tab = tabs(page).getByRole('tab', { name, exact: true });
   await tab.click();
   await expect(tab).toHaveAttribute('aria-selected', 'true');
@@ -73,8 +73,10 @@ test('A1 主分頁與子分頁；切換後表單內容還在、走勢圖正常',
   watchConsole(page);
   await page.setViewportSize({ width: 1360, height: 900 });
   await page.goto('/');
-  await expect(tabs(page).getByRole('tab')).toHaveText(['個股', '每日選股', '條件通知']);
-  await expect(tabs(page).getByRole('tab', { name: '個股' })).toHaveAttribute('aria-selected', 'true');
+  // 007-3：主分頁加上總覽（預設頁）與我的策略（front.md「畫面與狀態」），其餘照 005
+  await expect(tabs(page).getByRole('tab')).toHaveText(['總覽', '個股', '每日選股', '我的策略', '條件通知']);
+  await expect(tabs(page).getByRole('tab', { name: '總覽' })).toHaveAttribute('aria-selected', 'true');
+  await mainTab(page, '個股');
   await expect(page.locator('.layout-left')).toBeVisible(); // 自選股
   await expect(page.locator('.standard-score-panel')).toBeVisible();
   await expect(page.getByRole('heading', { name: /總體經濟/ })).toBeVisible();
@@ -133,6 +135,7 @@ test('A2 網頁找不到舊名稱；更新按鈕說明範圍', async ({ page }) 
   await expect(refresh).toBeDisabled();
   await expect(refresh).toBeEnabled({ timeout: 280_000 });
   await page.reload();
+  await mainTab(page, '個股'); // 007-3：重新整理後回到總覽
   await expect(page.locator('.standard-score-panel')).toContainText('本檔評分');
   await expect(page.locator('.backtest-panel')).toContainText('均線交叉試算');
   await expect(page.locator('.backtest-panel .skeleton')).toHaveCount(0, { timeout: 90_000 });

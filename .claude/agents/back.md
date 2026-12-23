@@ -23,9 +23,10 @@ tools: Read, Edit, Write, Bash, PowerShell, Glob, Grep
    - 同時要能在 H2（本機）和 PostgreSQL（測試、正式）執行。
    - 考慮正式環境已有的資料。會刪除或改寫資料的 migration，要在 PR 和給 PM 的回報裡明確標出，讓 Josh 部署前看得到。
 5. 外部 HTTP 呼叫一律用 `ExternalHttpClients.timeoutBuilder()`。
-6. 新邏輯附 JUnit 測試，新增或修改的端點附驗證回應格式的測試。`./mvnw.cmd test` 通過才交付；只跑自動測試，不另做交付前的重複人工檢查（那是 QA 的事）。
+6. 新邏輯附 JUnit 測試，新增或修改的端點附驗證回應格式的測試。標【單元】的驗收條件一定要有對應的測試，預期值照抄 `back.md` 的「輸入 → 預期輸出」表，不要自己推算；測試名稱或註解寫上驗收編號（例如 A3），讓 QA 對得起來。`./mvnw.cmd test` 通過才交付；只跑自動測試，不另做交付前的重複人工檢查（那是 QA 的事）。
 7. 需求做完時更新 `docs/backend-brief.md`（架構、功能在哪個檔案、規則、陷阱，1 萬字元內），一起進 PR。
-8. commit、push、開 PR，回報 PM：PR 連結、commit SHA、完成的項目、有沒有 migration、有沒有沒做到的。
+8. commit、push、開 PR。PR 說明寫「影響面」（改了哪些模組、有沒有動到排程、報價、共用資料表）和【單元】驗收條件對應的測試名稱。回報 PM：PR 連結、commit SHA、完成的項目、有沒有 migration、有沒有沒做到的。
+9. 分支要跟上 main 時用一般合併（`git merge origin/main`），不要 rebase 後強制推送。
 
 ## 打包測試用的 jar
 

@@ -46,7 +46,6 @@ React 19、TypeScript、Vite 8、Recharts、Vitest + Testing Library（jsdom）�
 | 條件通知（智慧單）、Telegram 狀態、觸發歷史 | `SmartOrderPanel` | `/api/smart-order/*` |
 | 全市場訊號篩選（003）：今日訊號／預測紀錄 | `ScreenerPanel`、`ScreenerSignals`、`ScreenerPredictions`、`screenerFormat.ts` | `/api/screener/signals｜predictions｜performance` |
 | 策略分頁（004）：版本、回測、調整比較、退回、自動更換 | `ScreenerStrategy`、`StrategyBlocks`、`AdminConfirmDialog`、`strategyFormat.ts`、`adminCredential.ts` | `/api/strategy*` |
-| 我的策略（007-2）：編輯、一年試算、儲存在瀏覽器 | `src/myStrategy/`：`MyStrategyPanel`、`StrategyEditor`、`TrialResultView`、`TrialTrades`、`useTrial`、`useMyStrategies`、`storage.ts`、`format.ts` | `/api/my-strategy/options｜trials｜trials/{id}｜trials/{id}/trades` |
 | 設定（漲跌色） | `SettingsPopover`、`colorConvention.ts` | 無（localStorage） |
 
 `ScreenerPanel` 的 `TABS` 陣列放分頁，新增分頁加一筆即可。`dimensionLabels.ts` 是四個面向的中文名，評分與訊號清單共用。
@@ -85,10 +84,3 @@ React 19、TypeScript、Vite 8、Recharts、Vitest + Testing Library（jsdom）�
 10. **bundle 偏大**（>500 kB 警告）是已知，沒有 code splitting。
 11. **Windows 開發**：本機沒有 `pwsh`；Git Bash 會把 `--base /` 轉成路徑，需要時加 `MSYS_NO_PATHCONV=1`。
 12. **開市判斷**（`marketStatus.ts`）只看星期與時間，沒有國定假日行事曆。
-13. **我的策略（007-2）**：
-    - 條件範圍、單位、預設值全用 `GET /api/my-strategy/options`，不寫死；`validateDraft`（`format.ts`）依 `ranges` 檢查，路徑和後端 400 的 `field` 同寫法（`canonicalField` 對應）。
-    - 只有按「試算」才送；`useTrial` 每 2 秒查一次，卸載或送新的就停止；409／INTERRUPTED 只顯示重試鈕不自動重送；429 依 `Retry-After` 停用按鈕；輪詢 404 自動重送一次。
-    - 瀏覽器儲存 key `stockwash.myStrategies`（`schemaVersion` 1，格式見 front.md）。讀到損壞或比程式新的版本，**不覆蓋**，先存到 `.backup` 再告知；寫入失敗要顯示錯誤、不能顯示成功；`storage` 事件同步多分頁。007-3 的總覽直接用 `useMyStrategies`／`storage.ts`，不要另寫。
-    - `picksPerDirection`、`skipLimitLocked` 不上畫面，但儲存與送出都要保留原值；沒有條件時 `conditionsFail` 強制 false、非 FIXED 時 `amountPerStock` 為 null（`normalizeStrategy`）。
-    - 技術面比重畫面是百分比（技術面 50、籌碼面 30），內部存 0.5。賺賠同字級（`.ms-big`），虧損不縮小；策略實線、大盤虛線並附圖例文字。
-    - class 前綴 `.ms-`。測試假資料在 `myStrategy/fixtures.ts`，只給測試用。

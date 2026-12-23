@@ -49,7 +49,7 @@ describe('SmartOrderPanel', () => {
   it('載入完成後沒有規則時顯示提示文字', async () => {
     render(<SmartOrderPanel trackedSymbols={[]} showToast={vi.fn()} />);
 
-    expect(await screen.findByText('目前沒有任何智慧單規則，點上面「新增規則」開始設定')).toBeInTheDocument();
+    expect(await screen.findByText('目前沒有任何條件通知規則，點上面「新增規則」開始設定')).toBeInTheDocument();
   });
 
   it('點擊「新增規則」填入名稱並儲存會呼叫 createSmartOrderRule 並顯示 toast', async () => {
@@ -57,7 +57,7 @@ describe('SmartOrderPanel', () => {
     const showToast = vi.fn();
     render(<SmartOrderPanel trackedSymbols={[]} showToast={showToast} />);
 
-    await screen.findByText('目前沒有任何智慧單規則，點上面「新增規則」開始設定');
+    await screen.findByText('目前沒有任何條件通知規則，點上面「新增規則」開始設定');
 
     await user.click(screen.getByRole('button', { name: /新增規則/ }));
     await user.type(screen.getByPlaceholderText('例如：台積電融資過熱'), '測試規則');

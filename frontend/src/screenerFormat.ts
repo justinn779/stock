@@ -33,6 +33,11 @@ export function formatSignedPct(value: number | null): string {
   return value === null ? DASH : `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;
 }
 
+/** 目標幅度：API 的 expectedMovePct 永遠是正數，正負號只在顯示時依方向加上。 */
+export function formatTargetPct(value: number | null, direction: ScreenerDirection): string {
+  return value === null ? DASH : `${direction === 'SHORT' ? '-' : '+'}${Math.abs(value).toFixed(2)}%`;
+}
+
 export function formatScore(value: number): string {
   return `${value >= 0 ? '+' : ''}${value.toFixed(2)}`;
 }

@@ -33,7 +33,7 @@ export function ScorePanel({ score, loading, status }: Props) {
     return (
       <div className="panel standard-score-panel">
         <h2>
-          綜合評分建議
+          本檔評分
           <FreshnessNote status={status} />
         </h2>
         {loading ? <SkeletonLines count={4} /> : <p className="empty">點選一個標的</p>}
@@ -47,7 +47,7 @@ export function ScorePanel({ score, loading, status }: Props) {
   return (
     <div className="panel standard-score-panel">
       <h2>
-        綜合評分建議
+        本檔評分
         <FreshnessNote status={status} />
         <button type="button" className="link-button" onClick={() => setShowMethod((v) => !v)}>
           計算方式

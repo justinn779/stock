@@ -110,10 +110,14 @@ describe('ScreenerPanel', () => {
   it('顯示清單內容與警語；沒有符合的方向顯示空清單文字', async () => {
     renderPanel();
     const long = await screen.findByRole('region', { name: '偏多清單' });
-    for (const text of ['2330', '台積電', '上市', '1,000.00', '+0.55', '1.25%', '站上均線']) {
+    for (const text of ['2330', '台積電', '上市', '1,000.00', '+0.55', '+1.25%']) {
       expect(long).toHaveTextContent(text);
     }
     expect(screen.getByRole('region', { name: '偏空清單' })).toHaveTextContent('今日沒有符合條件的標的');
+    // 理由預設收合，點開才看
+    expect(long).not.toHaveTextContent('站上均線');
+    await userEvent.click(within(long).getByRole('button', { name: '理由' }));
+    expect(long).toHaveTextContent('站上均線');
     expect(screen.getByText('測試警語')).toBeInTheDocument();
     expect(screen.queryByText('資料可能已過期')).not.toBeInTheDocument();
   });
@@ -141,10 +145,10 @@ describe('ScreenerPanel', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it('已追蹤的標的標示追蹤中，點選只切換選取', async () => {
+  it('已追蹤的標的顯示「查看」，點選只切換到個股頁', async () => {
     const { onAdd, onSelect } = renderPanel([{ code: '2330', market: 'TW', nameZh: '台積電', nameEn: null }]);
     const button = await screen.findByRole('button', { name: /台積電/ });
-    expect(button).toHaveTextContent('追蹤中');
+    expect(button).toHaveTextContent('查看');
     await userEvent.click(button);
     expect(onSelect).toHaveBeenCalledWith('2330');
     expect(onAdd).not.toHaveBeenCalled();
@@ -173,7 +177,7 @@ describe('ScreenerPanel', () => {
     expect(await screen.findByRole('region', { name: '偏多清單' })).toBeInTheDocument();
   });
 
-  it('預測紀錄顯示四種結果與等待中，比例為 null 顯示「—」', async () => {
+  it('歷史結果顯示四種結果與等待中，比例為 null 顯示「—」', async () => {
     vi.mocked(fetchScreenerPredictions).mockResolvedValue({
       items: [
         prediction({ rank: 1, code: '1', status: 'SUCCESS' }),
@@ -188,7 +192,7 @@ describe('ScreenerPanel', () => {
       totalPages: 1,
     });
     renderPanel();
-    await userEvent.click(screen.getByRole('tab', { name: '預測紀錄' }));
+    await userEvent.click(screen.getByRole('tab', { name: '歷史結果' }));
 
     expect(await screen.findByText('✓ 成功')).toBeInTheDocument();
     expect(screen.getByText('✕ 失敗')).toBeInTheDocument();
@@ -197,7 +201,7 @@ describe('ScreenerPanel', () => {
     expect(screen.getByText('… 等待結果')).toBeInTheDocument();
 
     const summary = screen.getByRole('region', { name: '累計成效' });
-    expect(within(summary).getByText('成功率').nextElementSibling).toHaveTextContent('—');
+    expect(within(summary).getByText('實際成功率').nextElementSibling).toHaveTextContent('—');
     expect(summary).toHaveTextContent('40.00%／30.00%');
     expect(summary).toHaveTextContent('樣本數 5／700');
   });
@@ -211,7 +215,7 @@ describe('ScreenerPanel', () => {
       totalPages: 2,
     });
     renderPanel();
-    await userEvent.click(screen.getByRole('tab', { name: '預測紀錄' }));
+    await userEvent.click(screen.getByRole('tab', { name: '歷史結果' }));
     await screen.findByRole('option', { name: 'v1' });
 
     await userEvent.click(screen.getByRole('button', { name: '下一頁' }));

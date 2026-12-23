@@ -165,14 +165,19 @@ describe('ScreenerStrategy 顯示', () => {
     renderTab();
     const card = await screen.findByRole('article', { name: '策略版本 v2' });
     expect(card).toHaveTextContent('使用中');
-    expect(card).toHaveTextContent('從 v1 調整而來：MACD 權重 2 → 3');
+    expect(card).toHaveTextContent('改了什麼：從 v1 調整而來：MACD 權重 2 → 3');
+    // 摘要在外面：實際成功率與筆數，旁邊不放對照組
+    expect(card).toHaveTextContent('實際成功率 46.15%');
+    // 參數、回測與啟用紀錄預設收合
+    expect(within(card).queryByText('MACD 權重')).not.toBeInTheDocument();
+    await userEvent.click(within(card).getByRole('button', { name: /參數、選股策略回測（全市場）與啟用紀錄/ }));
     expect(within(card).getByText('MACD 權重').nextElementSibling).toHaveTextContent('3');
 
-    const backtest = within(card).getByRole('region', { name: '歷史回測' });
+    const backtest = within(card).getByRole('region', { name: '選股策略回測（全市場）' });
     const full = within(backtest).getByRole('region', { name: '完整回測期間' });
     expect(full).toHaveTextContent('2025-12-01～2026-12-10（240 個選股日）');
-    expect(within(full).getByText('成功率').parentElement).toHaveTextContent('38.89%');
-    expect(within(full).getByText('成功率').parentElement).toHaveTextContent('對照組 35.20%');
+    expect(within(full).getByText('回測成功率').parentElement).toHaveTextContent('38.89%');
+    expect(within(full).getByText('回測成功率').parentElement).toHaveTextContent('對照組 35.20%');
     expect(within(full).getByText('扣除成本後平均報酬').parentElement).toHaveTextContent('-0.12%');
     expect(within(full).getByText('扣除成本後平均報酬').parentElement).toHaveTextContent('對照組 -0.30%');
     expect(within(full).getByText('最大回撤').nextElementSibling).toHaveTextContent('15.50%');
@@ -192,13 +197,15 @@ describe('ScreenerStrategy 顯示', () => {
 
   it('版本歷史列出其他版本：啟用期間與原因、沒有回測與實際結果的說明', async () => {
     renderTab();
-    const history = await screen.findByRole('region', { name: '版本歷史' });
+    const history = await screen.findByRole('region', { name: '其他版本' });
     const v1 = within(history).getByRole('article', { name: '策略版本 v1' });
+    await userEvent.click(within(v1).getByRole('button', { name: '明細' }));
     expect(v1).toHaveTextContent('2026-12-01 22:00～2026-12-13 09:30');
     expect(v1).toHaveTextContent('初始版本');
     expect(v1).toHaveTextContent('尚未回測，每週六自動執行');
     expect(v1).toHaveTextContent('尚無實際結果');
     const v2 = screen.getByRole('article', { name: '策略版本 v2' });
+    await userEvent.click(within(v2).getByRole('button', { name: /參數、選股策略回測/ }));
     expect(v2).toHaveTextContent('自動更換（前一版 v1）');
   });
 
@@ -211,10 +218,11 @@ describe('ScreenerStrategy 顯示', () => {
     );
     renderTab();
     const card = await screen.findByRole('article', { name: '策略版本 v1' });
+    await userEvent.click(within(card).getByRole('button', { name: /參數、選股策略回測/ }));
     const full = within(card).getByRole('region', { name: '完整回測期間' });
-    expect(within(full).getByText('成功率').parentElement).toHaveTextContent('—');
-    expect(within(full).getByText('成功率').parentElement).toHaveTextContent('對照組 —');
-    expect(within(full).getByText('成功率').parentElement).not.toHaveTextContent('0.00%');
+    expect(within(full).getByText('回測成功率').parentElement).toHaveTextContent('—');
+    expect(within(full).getByText('回測成功率').parentElement).toHaveTextContent('對照組 —');
+    expect(within(full).getByText('回測成功率').parentElement).not.toHaveTextContent('0.00%');
     expect(within(full).getByText('扣除成本後平均報酬').parentElement).not.toHaveTextContent('0.00%');
   });
 
@@ -222,7 +230,10 @@ describe('ScreenerStrategy 顯示', () => {
     renderTab();
     const section = await screen.findByRole('region', { name: '最近一次調整' });
     expect(section).toHaveTextContent('候選沒有通過驗證，維持現行版本');
+    expect(section).not.toHaveTextContent('測試 48 個候選');
+    await userEvent.click(within(section).getByRole('button', { name: '比較明細' }));
     expect(section).toHaveTextContent('測試 48 個候選');
+    expect(section).toHaveTextContent('驗證期：沒有參與挑選的最近資料');
     expect(section).toHaveTextContent('來回成本 0.585%');
     expect(section).toHaveTextContent('調整期與驗證期沒有重疊。');
     const candidate = within(section).getByRole('region', { name: '候選' });
@@ -256,6 +267,7 @@ describe('ScreenerStrategy 顯示', () => {
   it('沒有任何候選、沒有進入驗證時不顯示驗證條件', async () => {
     vi.mocked(fetchTuningRuns).mockResolvedValue([run({ decision: 'INSUFFICIENT_DATA', candidate: null, checks: [] })]);
     renderTab();
+    await userEvent.click(await screen.findByRole('button', { name: '比較明細' }));
     expect(await screen.findByText('沒有任何候選達到最低筆數')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: '驗證條件' })).not.toBeInTheDocument();
   });
@@ -336,7 +348,7 @@ describe('ScreenerStrategy 變更設定', () => {
     resolve(overview({ activeVersion: 'v1' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByRole('article', { name: '策略版本 v1' })).toHaveTextContent('使用中');
-    expect(screen.getByRole('heading', { name: /目前版本 v1/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /目前使用 v1/ })).toBeInTheDocument();
 
     // 憑證不在任何持久儲存空間或網址
     expect(JSON.stringify({ ...localStorage })).not.toContain(SECRET);

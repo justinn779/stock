@@ -59,7 +59,7 @@
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(300px, 340px) 1fr;
+  grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);
   gap: var(--space-5);
   align-items: start;
 }
@@ -78,13 +78,13 @@
 
 .grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-5);
 }
 
 @media (max-width: 1099px) {
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .layout-left {
     position: static;
@@ -97,12 +97,28 @@
 
 @media (max-width: 767px) {
   .grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
+  /* 手機頁首只留標題、設定、更新和搜尋：不固定在上方，也不顯示自動更新的長字串 */
   .dashboard-header {
+    position: static;
     flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) 0;
+    margin-bottom: var(--space-3);
   }
   .dashboard-header h1 {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .header-actions {
+    margin-left: 0;
+  }
+  .header-actions .timestamp {
+    display: none;
+  }
+  .market-status-chips {
+    order: 4;
     width: 100%;
   }
   .global-search {
@@ -773,10 +789,6 @@ button:disabled {
 
 /* ---------- 綜合評分 ---------- */
 
-.standard-score-panel {
-  grid-column: 1 / -1;
-}
-
 .score-method-note {
   grid-column: 1 / -1;
   font-size: 12px;
@@ -1023,10 +1035,6 @@ button:disabled {
 }
 
 /* ---------- 回測 ---------- */
-
-.backtest-panel {
-  grid-column: 1 / -1;
-}
 
 .backtest-compare {
   display: flex;
@@ -1905,4 +1913,103 @@ button:disabled {
     flex: 1 1 100%;
     justify-content: flex-end;
   }
+}
+
+
+/* ---------- 005 主分頁與每日選股 ---------- */
+
+[hidden] {
+  display: none !important;
+}
+
+.main-tabs {
+  display: flex;
+  gap: var(--space-1, 4px);
+  margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+
+.main-tab {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 10px 18px;
+  background: transparent;
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font-size: 14px;
+}
+
+.main-tab.active {
+  color: var(--text-primary);
+  border-bottom-color: var(--accent-blue-strong);
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .main-tabs {
+    margin-bottom: var(--space-3);
+  }
+  .main-tab {
+    flex: 1 1 0;
+    padding: 10px 4px;
+    white-space: nowrap;
+  }
+}
+
+.tab-page {
+  min-width: 0;
+}
+
+.tab-intro {
+  margin: 0 0 var(--space-3);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.screener-performance-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 var(--space-3);
+  padding: 8px 12px;
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-cell);
+  color: var(--warning);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.screener-performance-warning svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.screener-reasons-toggle {
+  margin-top: var(--space-2);
+}
+
+.strategy-since {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.strategy-collapsible {
+  margin-top: var(--space-2);
+}
+
+.strategy-collapsible-body {
+  margin-top: var(--space-2);
+}
+
+.strategy-live-brief p {
+  margin: 4px 0;
+}
+
+.strategy-term-notes {
+  margin: var(--space-2) 0 0;
+  padding-left: 18px;
 }

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { pushes, type ApiPrediction, type SignalList } from '../screener/checks.ts';
+import { mainTab, pushes, type ApiPrediction, type SignalList } from '../screener/checks.ts';
 import { auth, BASE, get, messages, run, up, type Message } from '../screener/env.ts';
 import { build, FRIDAY, SETTINGS, write, type Built, type Variant } from './fixtures.ts';
 import { paramKey, type BacktestStats, type Check, type Params, type Settings, type StrategyOracle, type Trade } from './oracle.ts';
@@ -199,8 +199,22 @@ const pct = (x: number | null) => (x === null ? '—' : `${x.toFixed(2)}%`);
 const signed = (x: number | null) => (x === null ? '—' : `${x > 0 ? '+' : ''}${x.toFixed(2)}%`);
 
 export async function openStrategy(page: Page) {
-  await page.locator('.screener-panel').getByRole('tab', { name: '策略' }).click();
+  // 005：重新整理後回到預設的「個股」，先切回每日選股
+  await mainTab(page, '每日選股');
+  await page.locator('.screener-panel').getByRole('tab', { name: '選股策略', exact: true }).click();
   await expect(page.getByRole('region', { name: '目前版本' })).toBeVisible();
+}
+
+/** 005 A3：明細預設收合；全部點開再核對數字。 */
+async function expandStrategy(page: Page) {
+  const toggles = page.locator('.screener-panel .strategy-collapsible > button');
+  const n = await toggles.count();
+  for (let i = 0; i < n; i++) {
+    const t = toggles.nth(i);
+    if (!(await t.isVisible())) continue;
+    if ((await t.getAttribute('aria-expanded')) === 'false') await t.click();
+    await expect(t).toHaveAttribute('aria-expanded', 'true');
+  }
 }
 
 /** A6：畫面上的每個數字都和 API 一致。 */
@@ -210,7 +224,8 @@ export async function checkStrategyPage(page: Page) {
   const panel = page.locator('.screener-panel');
   await expect(panel.getByRole('region', { name: '目前版本' })).toContainText(o.activeVersion);
   await expect(panel).toContainText(`自動更換：${o.autoUpdateEnabled ? '開啟' : '關閉'}`);
-  await expect(panel.locator('.screener-disclaimer')).toHaveText(o.disclaimer);
+  await expect(panel.locator('.screener-disclaimer:visible')).toHaveText(o.disclaimer);
+  await expandStrategy(page);
 
   const block = async (root: ReturnType<Page['locator']>, title: string, s: BacktestStats) => {
     const box = root.getByRole('region', { name: title, exact: true });
@@ -227,7 +242,7 @@ export async function checkStrategyPage(page: Page) {
       await expect(card.getByRole('region', { name: '啟用紀錄' })).toContainText(x.activatedAt.slice(0, 16).replace('T', ' '));
     }
     if (v.changeSummary) await expect(card).toContainText(v.changeSummary);
-    const history = card.getByRole('region', { name: '歷史回測' });
+    const history = card.getByRole('region', { name: '選股策略回測（全市場）' });
     if (!v.backtest) await expect(history).toContainText('尚未回測，每週六自動執行');
     else {
       await block(history, '完整回測期間', v.backtest.full);

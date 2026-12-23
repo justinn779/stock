@@ -81,7 +81,7 @@ function rule(id: number, overrides: Partial<SmartOrderRule>): SmartOrderRule {
   };
 }
 
-describe('SmartOrderPanel 最後檢查與今日已武裝', () => {
+describe('SmartOrderPanel 最後檢查與盤後條件已成立', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
@@ -115,9 +115,9 @@ describe('SmartOrderPanel 最後檢查與今日已武裝', () => {
     expect(lastCheck(3)).toHaveTextContent('尚未檢查');
     expect(lastCheck(4)).toBeNull();
 
-    // 今日已武裝改用後端的 armedToday
-    expect(rules[0]).toHaveTextContent('今日已武裝');
-    expect(rules[2]).toHaveTextContent('待隔日條件成立');
+    // 盤後條件已成立改用後端的 armedToday
+    expect(rules[0]).toHaveTextContent('盤後條件已成立');
+    expect(rules[2]).toHaveTextContent('等待盤後條件成立');
   });
 
   it('沒有 armedToday（舊版後端）時照舊用 armedDate 比較；armedToday 優先', async () => {
@@ -130,9 +130,9 @@ describe('SmartOrderPanel 最後檢查與今日已武裝', () => {
     ]);
     render(<SmartOrderPanel trackedSymbols={[]} showToast={vi.fn()} />);
     const items = (await screen.findAllByRole('listitem')).filter((li) => li.classList.contains('smart-order-rule-item'));
-    expect(items[0]).toHaveTextContent('今日已武裝');
-    expect(items[1]).toHaveTextContent('待隔日條件成立');
-    expect(items[2]).toHaveTextContent('今日已武裝');
+    expect(items[0]).toHaveTextContent('盤後條件已成立');
+    expect(items[1]).toHaveTextContent('等待盤後條件成立');
+    expect(items[2]).toHaveTextContent('盤後條件已成立');
     expect(items[3]).toHaveTextContent('已停用');
   });
 });

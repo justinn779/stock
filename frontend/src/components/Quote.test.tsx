@@ -183,13 +183,13 @@ describe('useQuoteDisconnected', () => {
   });
 });
 
-describe('智慧單觸發歷史', () => {
+describe('條件通知的通知紀錄', () => {
   it('SKIPPED 顯示「未判斷」與原因，不顯示成通知失敗', async () => {
     vi.mocked(fetchSmartOrderTriggers).mockResolvedValue([
       { id: 1, ruleId: 1, triggeredAt: '2026-12-21T10:00:00+08:00', stage: 'INTRADAY', matchedConditions: [], notifyStatus: 'SKIPPED', errorMessage: '報價過期' },
     ]);
     render(<SmartOrderPanel trackedSymbols={[]} showToast={vi.fn()} />);
-    await userEvent.click(await screen.findByRole('button', { name: /觸發歷史（1）/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /通知紀錄（1）/ }));
     expect(screen.getByText('未判斷：報價過期')).toHaveClass('skipped');
     expect(screen.queryByText('通知失敗')).not.toBeInTheDocument();
   });

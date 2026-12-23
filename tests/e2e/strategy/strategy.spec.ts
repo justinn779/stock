@@ -414,7 +414,7 @@ test.describe('D14、D15 不影響每日選股；中斷與等待重試', () => {
   });
 });
 
-test('既有問題：前端在另一個網域時可以修改智慧單規則', async ({ page }) => {
+test('既有問題：前端在另一個網域時可以修改條件通知規則', async ({ page }) => {
   test.setTimeout(900_000);
   start('base');
   // 用 127.0.0.1 呼叫、來源是 localhost，對瀏覽器和後端來說就是不同網域（正式環境是 GitHub Pages 呼叫 Render）

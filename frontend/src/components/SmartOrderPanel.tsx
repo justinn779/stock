@@ -101,8 +101,9 @@ export function SmartOrderPanel({ trackedSymbols, showToast }: Props) {
     return (
       <div className="panel smart-order-panel">
         <h2>
-          <BellIcon size={16} /> 智慧單
+          <BellIcon size={16} /> 條件通知
         </h2>
+        <p className="tab-intro">條件成立時用 Telegram 通知，不會自動下單。</p>
         <p className="empty">載入中…</p>
       </div>
     );
@@ -111,8 +112,10 @@ export function SmartOrderPanel({ trackedSymbols, showToast }: Props) {
   return (
     <div className="panel smart-order-panel">
       <h2>
-        <BellIcon size={16} /> 智慧單
+        <BellIcon size={16} /> 條件通知
       </h2>
+
+      <p className="tab-intro">條件成立時用 Telegram 通知，不會自動下單。</p>
 
       <TelegramStatusBlock status={telegramStatus} onRecheck={refresh} />
 
@@ -158,7 +161,7 @@ export function SmartOrderPanel({ trackedSymbols, showToast }: Props) {
             </div>
           </li>
         ))}
-        {rules.length === 0 && <li className="empty">目前沒有任何智慧單規則，點上面「新增規則」開始設定</li>}
+        {rules.length === 0 && <li className="empty">目前沒有任何條件通知規則，點上面「新增規則」開始設定</li>}
       </ul>
 
       <button
@@ -166,7 +169,7 @@ export function SmartOrderPanel({ trackedSymbols, showToast }: Props) {
         className="link-button smart-order-history-toggle"
         onClick={() => setHistoryOpen((o) => !o)}
       >
-        <ChevronIcon size={12} open={historyOpen} /> 觸發歷史（{triggers.length}）
+        <ChevronIcon size={12} open={historyOpen} /> 通知紀錄（{triggers.length}）
       </button>
       {historyOpen && (
         <ul className="smart-order-trigger-list">
@@ -176,7 +179,7 @@ export function SmartOrderPanel({ trackedSymbols, showToast }: Props) {
               <li key={t.id} className="smart-order-trigger-item">
                 <span className="smart-order-trigger-time">{new Date(t.triggeredAt).toLocaleString('zh-TW')}</span>
                 <span>{rule?.name ?? `規則 #${t.ruleId}`}</span>
-                <span className="smart-order-trigger-stage">{t.stage === 'EOD' ? '隔日' : '即時'}</span>
+                <span className="smart-order-trigger-stage">{t.stage === 'EOD' ? '盤後條件' : '盤中條件'}</span>
                 {t.notifyStatus === 'SKIPPED' ? (
                   <span className="smart-order-trigger-status skipped">未判斷：{t.errorMessage}</span>
                 ) : (
@@ -187,7 +190,7 @@ export function SmartOrderPanel({ trackedSymbols, showToast }: Props) {
               </li>
             );
           })}
-          {triggers.length === 0 && <li className="empty">尚無觸發紀錄</li>}
+          {triggers.length === 0 && <li className="empty">尚無通知紀錄</li>}
         </ul>
       )}
     </div>
@@ -204,7 +207,7 @@ function ruleStatusText(rule: SmartOrderRule): string {
   if (!rule.active) return '已停用';
   // v5 的 armedToday 依該市場的當地日期；舊版後端沒有這個欄位時才用瀏覽器的今天比較
   const armed = rule.armedToday ?? rule.armedDate === new Date().toISOString().slice(0, 10);
-  return armed ? '今日已武裝' : '待隔日條件成立';
+  return armed ? '盤後條件已成立' : '等待盤後條件成立';
 }
 
 function ruleToInput(rule: SmartOrderRule, overrides: Partial<SaveSmartOrderRuleInput> = {}): SaveSmartOrderRuleInput {
@@ -365,13 +368,13 @@ function RuleForm({
       </div>
 
       <ConditionGroupEditor
-        title="隔日條件（用盤後資料判斷，決定今天要不要武裝）"
+        title="盤後條件（用收盤資料判斷，符合才會監看盤中條件）"
         conditions={eodConditions}
         catalog={eodCatalog}
         onChange={setEodConditions}
       />
       <ConditionGroupEditor
-        title="即時條件（盤中用目前洗價結果判斷）"
+        title="盤中條件（用盤中最新報價判斷）"
         conditions={intradayConditions}
         catalog={intradayCatalog}
         onChange={setIntradayConditions}

@@ -27,7 +27,7 @@ export function BacktestBlock({ title, stats }: { title: string; stats: Backtest
         <Field label="筆數" value={stats.trades} />
         <Field label="成功／失敗／未達" value={`${stats.success}／${stats.failed}／${stats.missed}`} />
         <Field label="不計入（沒成交）" value={stats.excluded} />
-        <Field label="成功率" value={formatPct(stats.successRate)} sub={`對照組 ${formatPct(stats.controlSuccessRate)}`} />
+        <Field label="回測成功率" value={formatPct(stats.successRate)} sub={`對照組 ${formatPct(stats.controlSuccessRate)}`} />
         <Field
           label="扣除成本後平均報酬"
           value={formatSignedPct(stats.avgNetReturnPct)}
@@ -83,11 +83,11 @@ export function NotesList({ notes }: { notes: string[] }) {
   );
 }
 
-/** 「歷史回測」區：完整期間、驗證期與限制說明，標明和實際結果的算法不同。 */
+/** 「選股策略回測（全市場）」區：完整期間、驗證期與限制說明，標明和實際結果的算法不同。 */
 export function BacktestSection({ backtest }: { backtest: StrategyBacktest | null }) {
   return (
-    <section className="strategy-section" aria-label="歷史回測">
-      <h4>歷史回測</h4>
+    <section className="strategy-section" aria-label="選股策略回測（全市場）">
+      <h4>選股策略回測（全市場）</h4>
       {backtest === null ? (
         <p className="empty">尚未回測，每週六自動執行</p>
       ) : (
@@ -98,6 +98,7 @@ export function BacktestSection({ backtest }: { backtest: StrategyBacktest | nul
             <BacktestBlock title="驗證期" stats={backtest.validation} />
           </div>
           <NotesList notes={backtest.notes} />
+          <TermNotes />
         </>
       )}
     </section>
@@ -111,5 +112,16 @@ export function LiveSection({ stats, version }: { stats: ScreenerStats; version:
       <h4>實際結果</h4>
       {hasLiveResults(stats) ? <Summary stats={stats} label={`策略 ${version} 實際結果`} /> : <p className="empty">尚無實際結果</p>}
     </section>
+  );
+}
+
+/** 「調整期」「驗證期」「對照組」不改名（API 的 notes 與 Telegram 都用這些詞），改在明細裡各加一句說明。 */
+export function TermNotes() {
+  return (
+    <ul className="screener-hint strategy-term-notes">
+      <li>調整期：用來挑選參數的較早資料。</li>
+      <li>驗證期：沒有參與挑選的最近資料，用來檢查參數是否真的有效。</li>
+      <li>對照組：同一天所有符合資格的股票，用相同算法得到的結果。</li>
+    </ul>
   );
 }

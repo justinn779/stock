@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { VIEWPORTS, checkLayout, checkPerformance, checkPredictions, checkPredictionsPage, checkPush, checkScoring,
-  checkSignals, checkSignalsPage, fetchSignals, open, oracle, pushes, type SignalList } from './checks.ts';
+  checkSignals, checkSignalsPage, checkWarning, fetchSignals, open, oracle, pushes, type SignalList } from './checks.ts';
 import { BASE, auth, get, messages, requestCounts, run, setFaults, setTime, trigger, up, type Fault, type Run } from './env.ts';
 import { predictions, type Prediction } from './oracle.ts';
 
@@ -60,6 +60,7 @@ test('A7 沒有憑證不能觸發；尚未有結果的畫面', async ({ page }) 
   const panel = await open(page, '2026-12-11T22:07', 'desktop');
   await expect(panel).toContainText('尚未有篩選結果');
   await expect(panel.locator('.screener-disclaimer')).toHaveText(disclaimer);
+  await checkWarning(page); // 005 A7：沒有資料時也要有警示
 });
 
 test('A8 來源尚未公布時不發布；中斷後可以接手', async () => {
@@ -108,13 +109,18 @@ test('A1～A5、A7 第一份清單', async ({ page }) => {
     await expect(panel.locator('.screener-notice')).toHaveCount(0);
     await checkLayout(page);
     await page.screenshot({ path: test.info().outputPath(`a4-signals-${size}.png`), fullPage: true });
-    // A4：桌面加入偏多第一檔，手機加入偏空第一檔
+    // A4：桌面加入偏多第一檔，手機加入偏空第一檔。
+    // 005 F5：加入後留在清單、按鈕變「查看」，按「查看」才切到個股頁
     const pick = size === 'desktop' ? latest.long[0] : latest.short[0];
     const button = panel.getByRole('button', { name: new RegExp(pick.code) });
     await expect(button).toContainText('加自選');
     await button.click();
-    await expect(button).toContainText('追蹤中');
+    await expect(button).toContainText('查看');
+    await expect(page.locator('.toast', { hasText: '已加入自選股' })).toHaveCount(1);
+    await expect(panel).toBeVisible();
     await expect(page.locator('.watchlist-row', { hasText: pick.code })).toHaveCount(1);
+    await button.click();
+    await expect(page.getByRole('tablist', { name: '主分頁' }).getByRole('tab', { name: '個股' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('.stock-header-code')).toHaveText(pick.code);
     const symbols = (await get<{ code: string; market: string; nameZh: string }[]>('/api/symbols')).body;
     expect(symbols).toContainEqual(expect.objectContaining({ code: pick.code, market: 'TW', nameZh: pick.name }));
@@ -198,6 +204,7 @@ test('A8 任一來源失敗都不發布，網頁保留上一次結果', async ({
   await checkSignalsPage(page, latest);
   await expect(page.locator('.screener-notice')).toContainText(
     failed.status === 'FAILED' ? '最近一次更新失敗，顯示 2026-12-14 的結果' : '資料更新中');
+  await checkWarning(page); // 005 A7：更新失敗時也要有警示
   await page.screenshot({ path: test.info().outputPath('a8-source-failed.png'), fullPage: true });
 });
 

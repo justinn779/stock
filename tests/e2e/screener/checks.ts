@@ -134,6 +134,11 @@ export async function checkPerformance(expected: Prediction[], asOf: string) {
   }
 }
 
+/** 005 F8：今日清單頂端與每日清單推播的固定警示。 */
+export const PERFORMANCE_WARNING = '過去一年回測為虧損，僅供觀察';
+/** 005 A2：推播裡不能再出現的舊名稱。 */
+const OLD_PUSH_WORDS = ['今日訊號', '預計', '分數', '智慧單', '可以在網頁的「策略」分頁'];
+
 const RESULT_WORD = { PENDING: '等待結果', SUCCESS: '成功', FAILED: '失敗', MISSED: '未達', UNDETERMINED: '無法判定' };
 
 /** 篩選推播（不含綁定訊息）。 */
@@ -145,11 +150,19 @@ export function checkPush(text: string, list: SignalList, previous: Prediction[]
   const [, month, day] = list.dataDate!.split('-');
   expect(text).toMatch(new RegExp(`${month}[-/]${day}`));
   expect(text).toContain(list.scannedCount.toLocaleString('en-US'));
+  // 005 A2、A7：新名稱；【今日清單】的下一行是成績警示
+  const lines = text.split('\n');
+  expect(lines[0], text).toMatch(/^【今日清單】/);
+  expect(lines[1], `成績警示要在【今日清單】的下一行：\n${text}`).toBe(PERFORMANCE_WARNING);
+  for (const old of OLD_PUSH_WORDS) expect(text, `推播還有舊名稱「${old}」`).not.toContain(old);
   let cursor = 0;
   for (const s of [...list.long, ...list.short]) {
     const index = text.indexOf(s.code, cursor);
     expect(index, `推播少了 ${s.code}，或順序和網頁不同：\n${text}`).toBeGreaterThanOrEqual(0);
     expect(text).toContain(s.name);
+    const line = lines.find((l) => l.includes(` ${s.code} ${s.name}`))!;
+    expect(Number(line.match(/評分 ([+-]?[\d.]+)/)?.[1]), `推播的 ${s.code} 評分：${line}`).toBe(s.shortScore);
+    expect(line, `推播的 ${s.code}`).toContain(`目標幅度 ${targetPct(s.expectedMovePct, s.direction)}`);
     cursor = index + s.code.length;
   }
   if (previous.length) {
@@ -168,13 +181,23 @@ export const VIEWPORTS = { desktop: { width: 1366, height: 900 }, mobile: { widt
 const money = (x: number | null) => x === null ? '—' : x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const pct = (x: number | null) => (x === null ? '—' : `${x.toFixed(2)}%`);
 const signedPct = (x: number | null) => (x === null ? '—' : `${x > 0 ? '+' : ''}${x.toFixed(2)}%`);
+/** 005 A2：目標幅度依方向加正負號（API 的 expectedMovePct 永遠是正數）。 */
+export const targetPct = (x: number | null, direction: Direction) => (x === null ? '—' : `${direction === 'SHORT' ? '-' : '+'}${Math.abs(x).toFixed(2)}%`);
 const score = (x: number) => `${x >= 0 ? '+' : ''}${x.toFixed(2)}`;
 
-/** 開首頁，並讓瀏覽器的「今天」和測試環境的固定時間一致。 */
+/** 005：切換主分頁（個股／每日選股／條件通知）。 */
+export async function mainTab(page: Page, name: '個股' | '每日選股' | '條件通知') {
+  const tab = page.getByRole('tablist', { name: '主分頁' }).getByRole('tab', { name, exact: true });
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+}
+
+/** 開首頁並切到「每日選股」，讓瀏覽器的「今天」和測試環境的固定時間一致。 */
 export async function open(page: Page, now: string, size: keyof typeof VIEWPORTS) {
   await page.setViewportSize(VIEWPORTS[size]);
   await page.clock.setFixedTime(new Date(`${now}:00+08:00`));
   await page.goto('/');
+  await mainTab(page, '每日選股');
   const panel = page.locator('.screener-panel');
   await expect(panel.locator('.screener-disclaimer')).toBeVisible();
   return panel;
@@ -195,8 +218,20 @@ export async function checkLayout(page: Page) {
   expect(overflow).toEqual({ page: 0, outside: [], clipped: [] });
 }
 
+/** 005 A7：今日清單不用點開就看得到成績警示（沒有資料、載入失敗、0 檔時也要）。 */
+export async function checkWarning(page: Page) {
+  const warning = page.locator('.screener-panel .screener-performance-warning:visible');
+  await expect(warning).toBeVisible();
+  await expect(warning).toHaveText(PERFORMANCE_WARNING);
+  const box = await warning.evaluate((e) => ({ scroll: e.scrollWidth, client: e.clientWidth, closed: !!e.closest('details:not([open]), [hidden]') }));
+  expect(box.scroll, '警示不能被截斷').toBeLessThanOrEqual(box.client + 1);
+  expect(box.closed).toBe(false);
+}
+
 export async function checkSignalsPage(page: Page, list: SignalList) {
-  const panel = page.locator('.screener-panel');
+  await page.locator('.screener-panel').getByRole('tab', { name: '今日清單' }).click();
+  const panel = activeSubTab(page);
+  await checkWarning(page);
   await expect(panel).toContainText(`資料日期 ${list.dataDate}`);
   await expect(panel).toContainText(`掃描 ${list.scannedCount} 檔`);
   await expect(panel.locator('.screener-disclaimer')).toHaveText(list.disclaimer);
@@ -206,16 +241,28 @@ export async function checkSignalsPage(page: Page, list: SignalList) {
     if (!items.length) await expect(region).toContainText('今日沒有符合條件的標的');
     for (const [i, s] of items.entries()) {
       const card = region.locator('.screener-card').nth(i);
-      for (const text of [s.code, s.name, money(s.close), score(s.shortScore), pct(s.expectedMovePct), ...s.dimensions.map((d) => d.rationale)]) {
+      for (const text of [s.code, s.name, money(s.close), score(s.shortScore), targetPct(s.expectedMovePct, s.direction)]) {
         await expect(card).toContainText(text);
       }
+      // 005 A3：理由預設收合，點開後和 API 一致
+      const toggle = card.getByRole('button', { name: '理由' });
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(card.locator('.screener-reasons')).toHaveCount(0);
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await expect(card.locator('.screener-reasons li')).toHaveCount(s.dimensions.length);
+      for (const d of s.dimensions) await expect(card.locator('.screener-reasons')).toContainText(d.rationale);
     }
   }
 }
 
+/** 005：開過的子分頁只是隱藏，CSS 選擇器要限定在目前顯示的子分頁。 */
+export const activeSubTab = (page: Page) =>
+  page.locator('.screener-panel').locator('xpath=./div[not(@hidden) and not(contains(@class, "segment-tabs"))]');
+
 export async function checkPredictionsPage(page: Page, direction: '' | Direction) {
-  const panel = page.locator('.screener-panel');
-  await panel.getByRole('tab', { name: '預測紀錄' }).click();
+  await page.locator('.screener-panel').getByRole('tab', { name: '歷史結果' }).click();
+  const panel = activeSubTab(page);
   await panel.getByLabel('方向').selectOption(direction);
   await panel.getByLabel('策略版本').selectOption('v1');
   const query = `strategyVersion=v1${direction && `&direction=${direction}`}`;
@@ -227,7 +274,7 @@ export async function checkPredictionsPage(page: Page, direction: '' | Direction
   for (const [i, p] of items.entries()) {
     await expect(cards.nth(i)).toContainText(p.code);
     await expect(cards.nth(i).locator('.screener-result')).toContainText(RESULT_WORD[p.status]);
-    await expect(cards.nth(i).locator('dd')).toHaveText([money(p.signalClose), pct(p.expectedMovePct), p.outcomeDate ?? '—',
+    await expect(cards.nth(i).locator('dd')).toHaveText([money(p.signalClose), targetPct(p.expectedMovePct, p.direction), p.outcomeDate ?? '—',
       money(p.open), money(p.targetPrice), money(p.stopPrice), p.targetHitAt ?? '—', p.stopHitAt ?? '—',
       money(p.high), money(p.low), money(p.close), signedPct(p.openToClosePct)]);
   }

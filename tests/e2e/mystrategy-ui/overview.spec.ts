@@ -649,13 +649,34 @@ test('試算狀態：排隊、讓給每日選股、次數過多、資料準備�
   await page.unroute('**/api/my-strategy/trials');
   const queued = { id: 'qa-queued', status: 'QUEUED', queueAhead: 2, dataDate: FRIDAY, principal: 100_000, strategy: DEFAULT, result: null, message: null };
   const polls: number[] = [];
-  await page.route('**/api/my-strategy/trials', (r) => r.fulfill({ status: 202, json: queued }));
+  let trialPosts = 0;
+  await page.route('**/api/my-strategy/trials', (r) => { trialPosts++; return r.fulfill({ status: 202, json: queued }); });
   await page.route('**/api/my-strategy/trials/qa-queued', (r) => { polls.push(Date.now()); return r.fulfill({ status: 200, json: queued }); });
   await run.click();
   await expect(page.getByText('前面還有 2 個')).toBeVisible();
   await expect(page.getByText('第一次試算需要載入一年資料')).toBeVisible({ timeout: 15_000 });
   const gaps = polls.slice(1).map((t, i) => t - polls[i]);
   expect(Math.min(...gaps), `查詢間隔 ${gaps.join(',')}`).toBeGreaterThan(1_500);
+  // PM：切到別的分頁（我的策略隱藏）時不能新送出試算，只能把已送出的那一筆查到完成，完成後停止
+  const postsBefore = trialPosts;
+  await mainTab(page, '總覽');
+  await page.waitForTimeout(5_000);
+  expect(trialPosts - postsBefore, '隱藏時不新送出試算').toBe(0);
+  await page.unroute('**/api/my-strategy/trials/qa-queued');
+  const done = (await trial(100_000, DEFAULT));
+  await page.route('**/api/my-strategy/trials/qa-queued', (r) => { polls.push(Date.now()); return r.fulfill({ status: 200, json: { ...done, id: 'qa-queued' } }); });
+  await page.waitForTimeout(5_000);
+  const afterDone = polls.length;
+  await page.waitForTimeout(6_000);
+  expect(polls.length - afterDone, '完成後不再查詢（隱藏時也不無限輪詢）').toBe(0);
+  expect(trialPosts - postsBefore, '隱藏期間都沒有新送出').toBe(0);
+  await mainTab(page, '我的策略');
+  await expect(ed.getByRole('region', { name: '試算結果' })).toBeVisible();
+  // 再送一筆排隊中的，用來驗「換新策略後停止查詢」
+  await page.unroute('**/api/my-strategy/trials/qa-queued');
+  await page.route('**/api/my-strategy/trials/qa-queued', (r) => { polls.push(Date.now()); return r.fulfill({ status: 200, json: queued }); });
+  await run.click();
+  await expect(page.getByText('前面還有 2 個')).toBeVisible();
   // 離開頁面後停止查詢
   const n = polls.length;
   await ed.getByRole('button', { name: '＋新策略' }).click(); // 改送新的試算前，舊的停止

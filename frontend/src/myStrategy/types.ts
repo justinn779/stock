@@ -162,3 +162,53 @@ export interface MyStrategiesStore {
   homeView: HomeView;
   items: SavedStrategy[];
 }
+
+// ---------- 總覽（007-3）：picks、templates ----------
+
+export interface PickConditionValue {
+  indicatorKey: string;
+  value: number | null;
+}
+
+export interface Pick {
+  rank: number;
+  code: string;
+  name: string;
+  market: 'TW';
+  exchange: 'TWSE' | 'TPEX';
+  direction: 'LONG' | 'SHORT';
+  close: number;
+  shortScore: number;
+  midScore: number;
+  technicalScore: number;
+  chipScore: number;
+  conditionValues: PickConditionValue[];
+}
+
+export interface Picks {
+  dataDate: string;
+  eligibleCount: number;
+  long: Pick[];
+  short: Pick[];
+  notes: string[];
+  disclaimer: string;
+}
+
+export interface Template {
+  id: string;
+  name: string;
+  tagline: string;
+  horizon: 'SHORT' | 'MID';
+  strategy: StrategyInput;
+  validation: { from: string; to: string; summary: string };
+  /** 還沒算好時是空陣列 */
+  results: { principal: number; result: TrialResult }[];
+}
+
+export interface TemplateList {
+  dataDate: string | null;
+  principals: number[];
+  templates: Template[];
+  benchmark: { name: string; returnPct: number; daily: { date: string; returnPct: number }[] } | null;
+  disclaimer: string;
+}

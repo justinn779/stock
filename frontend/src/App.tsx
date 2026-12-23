@@ -31,9 +31,10 @@ import { BacktestPanel } from './components/BacktestPanel';
 import { FundamentalChipTabs } from './components/FundamentalChipTabs';
 import { GlobalSearch } from './components/GlobalSearch';
 import { MacroSection } from './components/MacroSection';
-import { MyStrategyPanel } from './myStrategy/MyStrategyPanel';
+import { MyStrategyPanel, type IncomingEdit } from './myStrategy/MyStrategyPanel';
 import { ScorePanel } from './components/ScorePanel';
 import { ScreenerPanel } from './components/ScreenerPanel';
+import { OverviewPanel } from './overview/OverviewPanel';
 import { SettingsPopover } from './components/SettingsPopover';
 import { SmartOrderPanel } from './components/SmartOrderPanel';
 import { StockHeader } from './components/StockHeader';
@@ -71,9 +72,10 @@ function marketStateLabel(state: ReturnType<typeof getTwMarketState>): string {
   return '收盤';
 }
 
-type MainTab = 'stock' | 'screener' | 'myStrategy' | 'alerts';
+type MainTab = 'overview' | 'stock' | 'screener' | 'myStrategy' | 'alerts';
 
 const MAIN_TABS: { key: MainTab; label: string }[] = [
+  { key: 'overview', label: '總覽' },
   { key: 'stock', label: '個股' },
   { key: 'screener', label: '每日選股' },
   { key: 'myStrategy', label: '我的策略' },
@@ -101,9 +103,9 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
-  const [mainTab, setMainTab] = useState<MainTab>('stock');
+  const [mainTab, setMainTab] = useState<MainTab>('overview');
   // 開過的分頁用 hidden 保留，不卸載，這樣條件通知表單填到一半切換也不會丟掉內容
-  const [visitedTabs, setVisitedTabs] = useState<Set<MainTab>>(() => new Set<MainTab>(['stock']));
+  const [visitedTabs, setVisitedTabs] = useState<Set<MainTab>>(() => new Set<MainTab>(['overview']));
   const [status, setStatus] = useState<Partial<Record<SectionKey, SectionStatus>>>({});
 
   const { toasts, showToast, dismiss } = useToast();
@@ -277,6 +279,18 @@ function App() {
     [selectMainTab],
   );
 
+  /** 從總覽前往「我的策略」，可帶著範本或要編輯的策略 */
+  const [incomingEdit, setIncomingEdit] = useState<IncomingEdit | null>(null);
+  const clearIncomingEdit = useCallback(() => setIncomingEdit(null), []);
+  const goEditStrategy = useCallback(
+    (incoming: IncomingEdit | null) => {
+      setIncomingEdit(incoming);
+      selectMainTab('myStrategy');
+      window.scrollTo?.({ top: 0 });
+    },
+    [selectMainTab],
+  );
+
   /** 加入自選股。失敗時顯示錯誤並回傳 false；成功不會自動選取，由呼叫端決定要不要切過去。 */
   const handleAdd = useCallback(
     async (market: 'TW' | 'US', entry: SymbolRef): Promise<boolean> => {
@@ -375,6 +389,10 @@ function App() {
         ))}
       </nav>
 
+      <div className="tab-page" role="tabpanel" aria-label="總覽" hidden={mainTab !== 'overview'}>
+        <OverviewPanel trackedSymbols={trackedSymbols} onSelect={viewStock} onAdd={handleAddFromScreener} onEdit={goEditStrategy} />
+      </div>
+
       <div className="layout" role="tabpanel" aria-label="個股" hidden={mainTab !== 'stock'}>
         <aside className="layout-left">
           <WatchlistPanel
@@ -445,7 +463,7 @@ function App() {
       )}
       {visitedTabs.has('myStrategy') && (
         <div className="tab-page" role="tabpanel" aria-label="我的策略" hidden={mainTab !== 'myStrategy'}>
-          <MyStrategyPanel />
+          <MyStrategyPanel incoming={incomingEdit} onIncomingConsumed={clearIncomingEdit} />
         </div>
       )}
       {visitedTabs.has('alerts') && (

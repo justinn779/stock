@@ -18,7 +18,17 @@ function defaultName(items: SavedStrategy[]): string {
   }
 }
 
-export function MyStrategyPanel() {
+/** 從總覽帶進來的東西：範本的設定（存成新策略），或要編輯的已儲存策略 */
+export type IncomingEdit =
+  | { kind: 'draft'; name: string; principal: number; strategy: StrategyInput; sourceTemplateId: string | null }
+  | { kind: 'open'; id: string };
+
+interface PanelProps {
+  incoming?: IncomingEdit | null;
+  onIncomingConsumed?: () => void;
+}
+
+export function MyStrategyPanel({ incoming = null, onIncomingConsumed }: PanelProps) {
   const { store, problem, backedUp, save, copy, remove } = useMyStrategies();
   const [options, setOptions] = useState<MyStrategyOptions | null>(null);
   const [optionsFailed, setOptionsFailed] = useState(false);
@@ -29,6 +39,7 @@ export function MyStrategyPanel() {
   const [principal, setPrincipal] = useState<number | null>(null);
   const [strategy, setStrategy] = useState<StrategyInput | null>(null);
   const [editorKey, setEditorKey] = useState(0);
+  const [sourceTemplateId, setSourceTemplateId] = useState<string | null>(null);
 
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -55,6 +66,7 @@ export function MyStrategyPanel() {
   const startNew = useCallback(
     (opts: MyStrategyOptions, items: SavedStrategy[]) => {
       setSelectedId(null);
+      setSourceTemplateId(null);
       setName(defaultName(items));
       setPrincipal(opts.defaults.principal);
       setStrategy(structuredClone(opts.defaults.strategy));
@@ -73,6 +85,7 @@ export function MyStrategyPanel() {
 
   const select = (item: SavedStrategy) => {
     setSelectedId(item.id);
+    setSourceTemplateId(item.sourceTemplateId);
     setName(item.name);
     setPrincipal(item.principal);
     setStrategy(structuredClone(item.strategy));
@@ -83,6 +96,28 @@ export function MyStrategyPanel() {
     setConfirmDeleteId(null);
     cancel();
   };
+
+  // 從總覽帶進來：範本當成新策略的草稿，已儲存的策略直接打開
+  useEffect(() => {
+    if (!incoming || !options || strategy === null) return;
+    if (incoming.kind === 'open') {
+      const item = store.items.find((i) => i.id === incoming.id);
+      if (item) select(item);
+    } else {
+      setSelectedId(null);
+      setSourceTemplateId(incoming.sourceTemplateId);
+      setName(incoming.name);
+      setPrincipal(incoming.principal);
+      setStrategy(structuredClone(incoming.strategy));
+      setEditorKey((k) => k + 1);
+      setServerError(null);
+      setSubmittedSig(null);
+      setMessage(null);
+      cancel();
+    }
+    onIncomingConsumed?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incoming, options, strategy === null]);
 
   const errors = useMemo(() => (options && strategy ? validateDraft({ principal, strategy }, options) : {}), [options, principal, strategy]);
   const hasErrors = Object.keys(errors).length > 0;
@@ -114,7 +149,7 @@ export function MyStrategyPanel() {
   const onSave = () => {
     if (!strategy || principal === null) return;
     if (hasErrors) return setMessage({ kind: 'error', text: '設定有地方需要修正，請先調整後再儲存。' });
-    const out = save({ id: selectedId, name, principal, strategy: normalizeStrategy(strategy) });
+    const out = save({ id: selectedId, name, principal, strategy: normalizeStrategy(strategy), sourceTemplateId });
     if (!out.ok) return setMessage({ kind: 'error', text: out.error });
     setSelectedId(out.id);
     setMessage({ kind: 'ok', text: `已儲存「${name.trim()}」。` });
@@ -123,7 +158,7 @@ export function MyStrategyPanel() {
   const onSaveAsNew = () => {
     if (!strategy || principal === null) return;
     if (hasErrors) return setMessage({ kind: 'error', text: '設定有地方需要修正，請先調整後再儲存。' });
-    const out = save({ id: null, name, principal, strategy: normalizeStrategy(strategy) });
+    const out = save({ id: null, name, principal, strategy: normalizeStrategy(strategy), sourceTemplateId });
     if (!out.ok) return setMessage({ kind: 'error', text: out.error });
     setSelectedId(out.id);
     setMessage({ kind: 'ok', text: `已另存為新策略「${name.trim()}」。` });

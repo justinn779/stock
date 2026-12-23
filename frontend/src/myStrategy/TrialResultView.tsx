@@ -52,9 +52,11 @@ interface Props {
   trial: Trial;
   /** 設定改過但還沒重新試算 */
   stale: boolean;
+  /** 範本的預先算好結果沒有逐筆明細可查 */
+  showTrades?: boolean;
 }
 
-export function TrialResultView({ trial, stale }: Props) {
+export function TrialResultView({ trial, stale, showTrades = true }: Props) {
   const r = trial.result;
   if (!r) return null;
   const tone = sign(r.returnPct);
@@ -137,7 +139,7 @@ export function TrialResultView({ trial, stale }: Props) {
         </ul>
       )}
 
-      <TrialTrades trialId={trial.id} />
+      {showTrades && <TrialTrades trialId={trial.id} />}
 
       {r.notes.length > 0 && (
         <div className="ms-notes">

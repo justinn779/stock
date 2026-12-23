@@ -212,7 +212,7 @@ test('A4 虧損的策略照實顯示虧損，結論、提醒、警語都在', as
   await page.reload();
   // 我的策略
   await mainTab(page, '我的策略');
-  await editor(page).getByRole('button', { name: new RegExp(`QA 虧損`) }).click();
+  await editor(page).locator('.ms-saved-open', { hasText: 'QA 虧損' }).click();
   await runTrialInPage(page);
   await checkResult(editor(page), t);
   const big = editor(page).locator('.ms-figure').filter({ hasText: '報酬率' }).locator('.ms-big');
@@ -265,7 +265,7 @@ test('A5 不登入可以儲存、改名、複製、刪除，重新打開還在',
   await page.reload();
   await mainTab(page, '我的策略');
   await expect(list.locator('.ms-saved-item')).toHaveCount(1);
-  await list.getByRole('button', { name: /QA 短線/ }).click();
+  await list.locator('.ms-saved-open', { hasText: 'QA 短線' }).click();
   await expect(ed.getByLabel('最長持有天數', { exact: true })).toHaveValue('7');
   await expect(ed.getByLabel('每檔金額')).toHaveValue('20000');
   // 修改：改名與持有天數
@@ -277,15 +277,15 @@ test('A5 不登入可以儲存、改名、複製、刪除，重新打開還在',
   await expect(list.locator('.ms-saved-item')).toHaveText([/QA 短線改/]);
   expect(JSON.parse((await getStore(page))!).items[0].strategy.exit.maxHoldingDays).toBe(9);
   // 複製
-  await list.getByRole('button', { name: '複製 QA 短線改' }).click();
+  await list.getByRole('button', { name: '複製 QA 短線改', exact: true }).click();
   await expect(list.locator('.ms-saved-item')).toHaveCount(2);
   await page.reload();
   await mainTab(page, '我的策略');
   await expect(list.locator('.ms-saved-item')).toHaveCount(2);
   const names = await list.locator('.ms-saved-open strong').allInnerTexts();
   // 刪除（要確認）
-  await list.getByRole('button', { name: `刪除 ${names[1]}` }).click();
-  await list.getByRole('button', { name: `確認刪除 ${names[1]}` }).click();
+  await list.getByRole('button', { name: `刪除 ${names[1]}`, exact: true }).click();
+  await list.getByRole('button', { name: `確認刪除 ${names[1]}`, exact: true }).click();
   await expect(list.locator('.ms-saved-item')).toHaveCount(1);
   await page.reload();
   await mainTab(page, '我的策略');
@@ -321,7 +321,7 @@ test('A5 瀏覽器儲存的例外：損壞、比程式新、寫入失敗、最�
   await expect(editor(page)).toContainText('已存 10 個');
   await editor(page).getByRole('button', { name: '＋新策略' }).click();
   await expect(editor(page).getByRole('button', { name: '儲存', exact: true })).toBeDisabled();
-  await expect(editor(page).getByRole('button', { name: '複製 QA 1' })).toBeDisabled();
+  await expect(editor(page).getByRole('button', { name: '複製 QA 1', exact: true })).toBeDisabled();
   // 寫入失敗：不能顯示成功
   await setStore(page, { schemaVersion: 1, homeStrategyId: null, homeView: 'PICKS', items: [] });
   await page.reload();
@@ -388,7 +388,7 @@ test('A1、F3 存過策略：今天的選股是主角，另外兩種依序在下
   await page.reload();
   await expect(tabs(page).getByRole('tab', { name: '總覽' })).toHaveAttribute('aria-selected', 'true');
   const home = overview(page);
-  await expect(home.locator('.ov-section h3')).toHaveText(['今天的選股', '模擬金額和走勢', '策略排行']);
+  await expect(home.locator('.ov-section > h3')).toHaveText(['今天的選股', '模擬金額和走勢', '策略排行']);
   await expect(home.getByRole('button', { name: '今天的選股' })).toHaveAttribute('aria-pressed', 'true');
   await expect(home.getByLabel('首頁使用的策略'), '預設是第一個儲存的').toHaveValue('s1');
   const picks = await checkPicks(page, d, DEFAULT);
@@ -441,11 +441,11 @@ test('A1 切換主角後重新打開仍記得；切換首頁策略；0 檔是正
     ['模擬金額和走勢', ['模擬金額和走勢', '今天的選股', '策略排行']],
   ] as const) {
     await home.getByRole('button', { name: view }).click();
-    await expect(home.locator('.ov-section h3')).toHaveText([...order]);
+    await expect(home.locator('.ov-section > h3')).toHaveText([...order]);
     await page.reload();
     await expect(tabs(page).getByRole('tab', { name: '總覽' })).toHaveAttribute('aria-selected', 'true');
     await expect(home.getByRole('button', { name: view }), `重新打開仍是 ${view}`).toHaveAttribute('aria-pressed', 'true');
-    await expect(home.locator('.ov-section h3')).toHaveText([...order]);
+    await expect(home.locator('.ov-section > h3')).toHaveText([...order]);
     await shot(page, `a1-view-${view}-1366`);
   }
   expect(JSON.parse((await getStore(page))!).homeView).toBe('TRIAL');
@@ -478,7 +478,7 @@ test('A1 第一次打開看到試算畫面，儲存後再打開看到今天的�
   await editor(page).getByRole('button', { name: '儲存', exact: true }).click();
   await page.reload();
   await expect(tabs(page).getByRole('tab', { name: '總覽' })).toHaveAttribute('aria-selected', 'true');
-  await expect(overview(page).locator('.ov-main h3')).toHaveText('今天的選股');
+  await expect(overview(page).locator('.ov-main > h3')).toHaveText('今天的選股');
   await checkPicks(page, d, DEFAULT);
   await page.context().close();
 });
@@ -563,7 +563,7 @@ test('A2、F2 範本首頁：選範本與金額不用等，直接看結果、儲
   await mainTab(page, '總覽');
   await chips.getByRole('button', { name: 'QA 短線' }).click();
   await home.getByRole('button', { name: '儲存這個策略' }).click();
-  await expect(home.locator('.ov-main h3')).toHaveText('今天的選股');
+  await expect(home.locator('.ov-main > h3')).toHaveText('今天的選股');
   const doc = JSON.parse((await getStore(page))!);
   expect(doc.items).toMatchObject([{ name: 'QA 短線', sourceTemplateId: 'qa-short', strategy: TEMPLATES[0].strategy }]);
   // 策略排行有範本，標示來源
@@ -667,6 +667,52 @@ test('試算狀態：排隊、讓給每日選股、次數過多、資料準備�
   await ed.getByRole('button', { name: '＋新策略' }).click(); // 改送新的試算前，舊的停止
   await page.waitForTimeout(5_000);
   expect(polls.length - n, '換成新策略後不再查舊的').toBeLessThanOrEqual(1);
+  await page.context().close();
+});
+
+test('PM 追加：參數錯誤時使用者看到中文說明，不是欄位代號', async ({ browser }) => {
+  const CODE = /strategy\.|principal|[a-z][A-Z][a-z]|\b(PCT|ATR|GT|LT|LONG|SHORT|EQUAL|FIXED)\b/;
+  // 後端的 message（前端會原樣顯示）
+  const cases: [string, unknown][] = [
+    ['持有 61 天', { principal: 100_000, strategy: { ...DEFAULT, exit: { ...DEFAULT.exit, maxHoldingDays: 61 } } }],
+    ['每檔金額超過投入', { principal: 100_000, strategy: { ...DEFAULT, allocation: { mode: 'FIXED', amountPerStock: 200_000, maxPositions: 5 } } }],
+    ['沒有條件卻要條件不再成立', { principal: 100_000, strategy: { ...DEFAULT, exit: { ...DEFAULT.exit, conditionsFail: true } } }],
+    ['比重全 0', { principal: 100_000, strategy: { ...DEFAULT, score: { ...DEFAULT.score, rsiWeight: 0, macdWeight: 0, ma5Weight: 0 } } }],
+    ['停利 0.1%', { principal: 100_000, strategy: { ...DEFAULT, exit: { ...DEFAULT.exit, takeProfit: { mode: 'PCT', value: 0.1 } } } }],
+    ['投入 5,000', { principal: 5_000, strategy: DEFAULT }],
+    ['不認得的欄位', { principal: 100_000, strategy: { ...DEFAULT, extra: 1 } }],
+  ];
+  const coded: string[] = [];
+  for (const [name, body] of cases) {
+    const r = await api<{ code: string; message: string; field: string | null }>('POST', '/api/my-strategy/trials', body);
+    expect(r.status, name).toBe(400);
+    note('400 訊息', `${name}：${r.body.message}（field ${r.body.field}）`);
+    if (CODE.test(r.body.message)) coded.push(`${name}：${r.body.message}`);
+  }
+  // 畫面：前端自己的檢查訊息，以及收到後端 400 時顯示的內容
+  const page = await fresh(browser);
+  await page.goto('/');
+  await mainTab(page, '我的策略');
+  const ed = editor(page);
+  await ed.getByLabel('最長持有天數', { exact: true }).fill('61');
+  await ed.getByLabel('投入金額', { exact: true }).fill('5000');
+  for (const l of ['RSI比重', 'MACD比重', '均線比重']) await ed.getByLabel(l).fill('0');
+  const shown = await ed.locator('.ms-field-error').allInnerTexts();
+  expect(shown.length).toBeGreaterThan(0);
+  for (const t of shown) if (CODE.test(t)) coded.push(`畫面：${t}`);
+  await page.reload();
+  await mainTab(page, '我的策略');
+  for (const [name, body] of cases) {
+    const r = await api<{ code: string; message: string; field: string | null }>('POST', '/api/my-strategy/trials', body);
+    await page.route('**/api/my-strategy/trials', (x) => x.fulfill({ status: 400, json: r.body }));
+    await ed.getByRole('button', { name: '試算', exact: true }).click();
+    const box = ed.locator('.ms-field-error', { hasText: r.body.message.slice(0, 10) });
+    await expect(box.first(), `${name}：畫面要顯示後端的說明`).toBeVisible();
+    for (const t of await box.allInnerTexts()) if (CODE.test(t)) coded.push(`畫面（${name}）：${t}`);
+    await page.unroute('**/api/my-strategy/trials');
+  }
+  await shot(page, 'pm-400-messages-1366');
+  expect(coded, '使用者看到欄位代號').toEqual([]);
   await page.context().close();
 });
 

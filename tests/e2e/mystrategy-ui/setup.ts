@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auth, get, up } from '../screener/env.ts';
-import { post, runDaily } from '../strategy/checks.ts';
+import { admin, post, runDaily } from '../strategy/checks.ts';
 import { DEFAULT } from './cases.ts';
 import { FRIDAY, prepare, TRIAL_DAYS } from './fixtures.ts';
 import { api, trial } from './ui.ts';
@@ -64,6 +64,15 @@ export default async function setup() {
     writeFileSync(DUMP, execFileSync('docker', [...PG, 'pg_dump', '--no-owner', '-U', 'stockwash', '-d', 'stockwash_qa'], { maxBuffer: 1 << 30 }));
     writeFileSync(STAMP, sha);
     console.log(`已存資料庫快照 ${DUMP}`);
+  }
+  // Josh 部署後的手動步驟：匯入範本（templates.json 是空清單）。QA 沒開排程，範本結果與大盤只在匯入後（或啟動 15 分鐘後）才算
+  const imported = await post('/api/my-strategy/templates', { templates: [] }, admin);
+  if (imported.status !== 200) throw new Error(`匯入空的範本清單 ${imported.status} ${JSON.stringify(imported.body)}`);
+  for (let i = 0; ; i++) {
+    const list = await get<{ benchmark: unknown }>('/api/my-strategy/templates');
+    if (list.body.benchmark) break;
+    if (i > 120) throw new Error('匯入後 4 分鐘仍沒有大盤走勢');
+    await sleep(2_000);
   }
   console.log(`固定資料環境就緒：資料日 ${t.dataDate}，試算期間 ${t.result!.from}～${t.result!.to}`);
 }

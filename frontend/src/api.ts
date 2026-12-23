@@ -24,6 +24,7 @@ import type {
   UsFundamentalMetric,
   UsMacroIndicator,
 } from './types';
+import type { MyStrategyOptions, StrategyInput, Trial, TrialTradePage } from './myStrategy/types';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
 // 後端某些抓取資料的 /run 端點會依序呼叫多個外部來源，正常情況下可能要數十秒；
@@ -291,4 +292,67 @@ export function setActiveStrategy(version: string, credential: string): Promise<
 
 export function setStrategyAutoUpdate(enabled: boolean, credential: string): Promise<StrategyOverview> {
   return postWithAdminCredential('/api/strategy/auto-update', { enabled }, credential);
+}
+
+// ---------- 我的策略（api.md v3） ----------
+
+
+/** 我的策略端點的錯誤：除了狀態碼，還帶後端的 code／field／message（可直接顯示）與 Retry-After。 */
+export class MyStrategyApiError extends ApiError {
+  readonly code: string | null;
+  readonly field: string | null;
+  /** 後端 message，是給使用者看的（不含憑證或內部資訊）。 */
+  readonly detail: string | null;
+  readonly retryAfterSec: number | null;
+
+  constructor(
+    status: number,
+    path: string,
+    body: { code?: string | null; field?: string | null; message?: string | null } | null,
+    retryAfterSec: number | null,
+  ) {
+    super(status, `${path} 失敗：HTTP ${status}`);
+    this.code = body?.code ?? null;
+    this.field = body?.field ?? null;
+    this.detail = body?.message ?? null;
+    this.retryAfterSec = retryAfterSec;
+  }
+}
+
+async function myStrategyRequest<T>(path: string, init?: RequestInit): Promise<{ status: number; data: T }> {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/my-strategy${path}`, init);
+  if (!res.ok) {
+    let body: { code?: string; field?: string | null; message?: string } | null = null;
+    try {
+      body = await res.json();
+    } catch {
+      body = null;
+    }
+    const retry = Number(res.headers.get('Retry-After'));
+    throw new MyStrategyApiError(res.status, `/api/my-strategy${path}`, body, Number.isFinite(retry) && retry > 0 ? retry : null);
+  }
+  return { status: res.status, data: (await res.json()) as T };
+}
+
+export async function fetchMyStrategyOptions(): Promise<MyStrategyOptions> {
+  return (await myStrategyRequest<MyStrategyOptions>('/options')).data;
+}
+
+/** 200 已有結果；202 排隊或計算中。兩者都回 Trial，看 status。 */
+export async function submitTrial(principal: number, strategy: StrategyInput): Promise<Trial> {
+  return (
+    await myStrategyRequest<Trial>('/trials', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ principal, strategy }),
+    })
+  ).data;
+}
+
+export async function fetchTrial(id: string): Promise<Trial> {
+  return (await myStrategyRequest<Trial>(`/trials/${encodeURIComponent(id)}`)).data;
+}
+
+export async function fetchTrialTrades(id: string, page = 0, size = 50): Promise<TrialTradePage> {
+  return (await myStrategyRequest<TrialTradePage>(`/trials/${encodeURIComponent(id)}/trades?page=${page}&size=${size}`)).data;
 }

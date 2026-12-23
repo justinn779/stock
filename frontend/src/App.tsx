@@ -31,6 +31,7 @@ import { BacktestPanel } from './components/BacktestPanel';
 import { FundamentalChipTabs } from './components/FundamentalChipTabs';
 import { GlobalSearch } from './components/GlobalSearch';
 import { MacroSection } from './components/MacroSection';
+import { MyStrategyPanel } from './myStrategy/MyStrategyPanel';
 import { ScorePanel } from './components/ScorePanel';
 import { ScreenerPanel } from './components/ScreenerPanel';
 import { SettingsPopover } from './components/SettingsPopover';
@@ -70,11 +71,12 @@ function marketStateLabel(state: ReturnType<typeof getTwMarketState>): string {
   return '收盤';
 }
 
-type MainTab = 'stock' | 'screener' | 'alerts';
+type MainTab = 'stock' | 'screener' | 'myStrategy' | 'alerts';
 
 const MAIN_TABS: { key: MainTab; label: string }[] = [
   { key: 'stock', label: '個股' },
   { key: 'screener', label: '每日選股' },
+  { key: 'myStrategy', label: '我的策略' },
   { key: 'alerts', label: '條件通知' },
 ];
 
@@ -439,6 +441,11 @@ function App() {
       {visitedTabs.has('screener') && (
         <div className="tab-page" role="tabpanel" aria-label="每日選股" hidden={mainTab !== 'screener'}>
           <ScreenerPanel trackedSymbols={trackedSymbols} onSelect={viewStock} onAdd={handleAddFromScreener} />
+        </div>
+      )}
+      {visitedTabs.has('myStrategy') && (
+        <div className="tab-page" role="tabpanel" aria-label="我的策略" hidden={mainTab !== 'myStrategy'}>
+          <MyStrategyPanel />
         </div>
       )}
       {visitedTabs.has('alerts') && (

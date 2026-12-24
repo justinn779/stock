@@ -1,5 +1,3 @@
-import type { DimensionScore } from './types';
-
 export type Tendency = 'BUY' | 'SELL' | 'HOLD';
 
 const ORDER = ['TECHNICAL', 'CHIP', 'FUNDAMENTAL', 'MACRO'] as const;
@@ -19,9 +17,14 @@ const DOWN: Record<string, string> = {
 
 export const NO_SCORE_TEXT = '評分資料不足，暫時無法判斷';
 
+interface DimScore {
+  dimension: string;
+  score: number;
+}
+
 interface Input {
   action: Tendency;
-  dimensions: Pick<DimensionScore, 'dimension' | 'score'>[];
+  dimensions: DimScore[];
 }
 
 /**
@@ -33,7 +36,7 @@ interface Input {
 export function plainSummary(input: Input | null | undefined, horizonLabel = '短期'): string {
   if (!input) return NO_SCORE_TEXT;
   const dims = ORDER.map((d) => input.dimensions.find((x) => x.dimension === d)).filter(
-    (x): x is Pick<DimensionScore, 'dimension' | 'score'> => !!x && Number.isFinite(x.score),
+    (x): x is DimScore => !!x && Number.isFinite(x.score),
   );
   const rank = (d: string) => ORDER.indexOf(d as (typeof ORDER)[number]);
   const positives = dims.filter((d) => d.score > 0).sort((a, b) => b.score - a.score || rank(a.dimension) - rank(b.dimension));

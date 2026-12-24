@@ -102,7 +102,7 @@ function renderBoth(q: QuoteSummary, disconnected = false) {
         showToast={vi.fn()}
         loading={false}
       />
-      <StockHeader symbol={tracked} quote={q} disconnected={disconnected} standardScore={null} backtestResult={null} />
+      <StockHeader symbol={tracked} quote={q} disconnected={disconnected} standardScore={null} />
     </ColorConventionProvider>,
   );
   const text = (selector: string) => container.querySelector(selector)?.textContent ?? '';

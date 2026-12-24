@@ -61,7 +61,7 @@ describe('今天的選股', () => {
     wrap(<TodayPicks onSelect={onSelect} onGoScreener={vi.fn()} />);
     expect(await screen.findByText('L1')).toBeInTheDocument();
     expect(screen.queryByText('L4')).not.toBeInTheDocument();
-    expect(screen.getByText('短期偏強：走勢轉強')).toBeInTheDocument();
+    expect(screen.getAllByText('短期偏強：走勢轉強')).toHaveLength(3);
     expect(screen.getByText('短期偏弱：走勢轉弱')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /S1/ }));
     expect(onSelect).toHaveBeenCalledWith('S1', { market: 'TW', nameZh: 'S1名' });

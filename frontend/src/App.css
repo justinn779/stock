@@ -2924,3 +2924,34 @@ button.screener-pick-action:disabled {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.today-page h3 .link-button {
+  margin-left: 0;
+}
+@media (max-width: 767px) {
+  .refresh-button-text,
+  .settings-button-text {
+    display: none;
+  }
+  .icon-button.settings-button {
+    width: 44px;
+    padding: 0;
+  }
+  .refresh-button.is-secondary {
+    padding: 0;
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+}
+@media (max-width: 767px) {
+  .smart-order-condition-row {
+    flex-wrap: wrap;
+  }
+  .smart-order-condition-row > .select-input:first-child {
+    flex: 1 1 100%;
+  }
+  .smart-order-condition-row .smart-order-value-input {
+    flex: 1 1 80px;
+    min-width: 0;
+  }
+}

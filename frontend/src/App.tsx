@@ -368,8 +368,8 @@ function App() {
             <ClockIcon /> 每 30 秒自動更新
           </span>
           <SettingsPopover />
-          <button type="button" className="refresh-button is-secondary" onClick={handleRunAll} disabled={busy} title="報價每 30 秒自動更新，不用常按。這個按鈕會重新抓取報價與各項資料；不會重跑每日選股">
-            <RefreshIcon size={16} className={busy ? 'spin' : ''} /> 重新抓取資料
+          <button type="button" className="refresh-button is-secondary" aria-label="重新抓取資料" onClick={handleRunAll} disabled={busy} title="報價每 30 秒自動更新，不用常按。這個按鈕會重新抓取報價與各項資料；不會重跑每日選股">
+            <RefreshIcon size={16} className={busy ? 'spin' : ''} /> <span className="refresh-button-text">重新抓取資料</span>
           </button>
         </div>
       </header>

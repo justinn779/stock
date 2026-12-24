@@ -182,7 +182,7 @@ test('A1 自選股今天、今天觸發的通知：內容、順序、點一檔�
     .sort((a, b) => Date.parse(b.triggeredAt) - Date.parse(a.triggeredAt));
   const items = today(page, '今天觸發的通知').locator('li');
   await expect(items).toHaveCount(logs.length);
-  const PLAIN: Record<string, string> = { [DELETED]: '目前成交價達 2000 以上', [KEPT]: '今日漲幅達 3% 以上' };
+  const PLAIN: Record<string, string> = { [DELETED]: '目前價達 2000 元以上' /* QA 12/24：Fix 1-1 後的新寫法 */, [KEPT]: '今日漲幅達 3% 以上' };
   for (const [i, l] of logs.entries()) {
     const name = l.ruleId === deletedId ? DELETED : KEPT;
     await expect(items.nth(i)).toContainText(hhmm(l.triggeredAt));
@@ -258,7 +258,7 @@ test('A7 通知紀錄顯示規則名稱、股票與白話條件；刪除規則�
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
     return panel.locator('.smart-order-trigger-item');
   };
-  const PLAIN: Record<string, string> = { [DELETED]: '目前成交價達 2000 以上', [KEPT]: '今日漲幅達 3% 以上' };
+  const PLAIN: Record<string, string> = { [DELETED]: '目前價達 2000 元以上' /* QA 12/24：Fix 1-1 後的新寫法 */, [KEPT]: '今日漲幅達 3% 以上' };
   const check = async (when: string) => {
     const items = await history();
     for (const name of [DELETED, KEPT]) {

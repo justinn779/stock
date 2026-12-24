@@ -28,7 +28,7 @@ for (const width of [1366, 375]) {
     await expect(page.getByRole('tabpanel', { name: '總覽' }).getByRole('button').first()).toBeVisible({ timeout: 30_000 });
     await check('overview');
     await mainTab(page, '個股');
-    await expect(page.locator('.watchlist-row').first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('.watchlist-row').first()).toBeAttached({ timeout: 30_000 }); // 008：375px 自選股預設收合
     await expect(page.locator('.standard-score-panel')).toBeVisible();
     await check('stock');
     await mainTab(page, '每日選股');

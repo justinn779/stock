@@ -23,6 +23,11 @@ interface Catalog { key: string; label: string; timing: 'EOD' | 'INTRADAY'; scop
 
 const ids: Record<string, number> = {};
 const rules = async () => new Map((await get<Rule[]>('/api/smart-order/rules')).body.map((r) => [r.name, r]));
+// 一項失敗後 Playwright 會換新的 worker，模組變數會清空：從 API 依名稱查回，避免後面的項目連帶失敗
+test.beforeAll(async () => {
+  if (Object.keys(ids).length) return;
+  try { for (const [name, r] of await rules()) ids[name] = r.id; } catch { /* 環境還沒起來（第一項會建立） */ }
+});
 const logs = async () => (await get<Log[]>('/api/smart-order/triggers')).body;
 const sent = async (name: string) => (await messages()).filter((m) => m.text.startsWith(`[條件通知] ${name} 條件成立`)).map((m) => m.text);
 const call = (method: string, url: string, body: unknown) =>

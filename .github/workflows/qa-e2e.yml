@@ -1,11 +1,11 @@
-# QA 的 e2e 驗收在 GitHub Actions 上跑（試做：先只有 006 alerts）。
+# QA 的 e2e 驗收在 GitHub Actions 上跑（試做）。每組一個 job，各自一台 VM、平行跑。
 # 只用固定資料與假金鑰（compose 裡的 qa-fake 值），不引用任何 Secret；log 和附件是公開的。
-# 觸發：push 到 chore/qa-ci-pilot、req/**，或 PR 加上 qa-run 標籤。workflow_dispatch 只給 Josh 手動備用（agent 不執行 gh workflow run）。
+# 觸發：push 到 chore/qa-ci-pilot，或 PR 加上 qa-run 標籤（試做期間不影響其他分支）。workflow_dispatch 只給 Josh 手動備用（agent 不執行 gh workflow run）。
 name: QA e2e
 
 on:
   push:
-    branches: [chore/qa-ci-pilot, 'req/**']
+    branches: [chore/qa-ci-pilot]
   pull_request:
     types: [labeled, synchronize]
   workflow_dispatch:
@@ -18,10 +18,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  alerts:
+  e2e:
+    name: ${{ matrix.suite }}
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'qa-run')
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { suite: alerts, config: playwright.alerts.config.ts }          # 006
+          - { suite: screener, config: playwright.screener.config.ts }      # 003
+          - { suite: strategy, config: playwright.strategy.config.ts }      # 004
+          - { suite: mystrategy-ui, config: playwright.mystrategy-ui.config.ts } # 007-2、007-3
+          - { suite: usability, config: playwright.usability.config.ts }    # 008
+          - { suite: ui, config: playwright.ui.config.ts, prestart: true }  # 005：測試不自己起環境，先用固定資料起一個
     env:
       QA_ID: ci
       # 測試程式有不帶時區的時間字串（台北時間），runner 預設是 UTC
@@ -78,6 +89,7 @@ jobs:
           cat "stock-backend/dist/$QA_ID/build-info.json" >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Flyway 在 PostgreSQL 上沒有失敗的 migration
+        if: matrix.suite == 'alerts'
         working-directory: stock-backend
         env:
           QA_JAR_DIR: ${{ github.workspace }}/stock-backend/dist/ci
@@ -97,12 +109,17 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
-      - name: 006 alerts
+      - name: 先起固定資料環境
+        if: matrix.prestart
+        shell: pwsh
+        run: ./stock-backend/scripts/qa-env.ps1 -Action up -Id $env:QA_ID -Sha256 ${{ steps.jar.outputs.sha }} -Fixtures stock-backend/qa/fixtures-example -Now 2026-12-14T22:07
+
+      - name: e2e ${{ matrix.suite }}
         working-directory: stock/tests/e2e
         env:
           STOCK_BACKEND_DIR: ${{ github.workspace }}/stock-backend
           QA_SHA256: ${{ steps.jar.outputs.sha }}
-        run: npx playwright test -c playwright.alerts.config.ts --reporter=list
+        run: npx playwright test -c ${{ matrix.config }} --reporter=list
 
       - name: 後端 log
         if: always()
@@ -112,7 +129,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: alerts-results
+          name: ${{ matrix.suite }}-results
           path: |
             stock/tests/e2e/test-results/
             stock-backend/dist/ci/build-info.json

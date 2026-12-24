@@ -1,13 +1,14 @@
 # QA 的 e2e 驗收在 GitHub Actions 上跑（試做：先只有 006 alerts）。
 # 只用固定資料與假金鑰（compose 裡的 qa-fake 值），不引用任何 Secret；log 和附件是公開的。
-# 觸發：push 到 chore/qa-ci-pilot，或 PR 加上 qa-run 標籤。不用 workflow_dispatch（agent 不能執行 gh workflow run）。
+# 觸發：push 到 chore/qa-ci-pilot、req/**，或 PR 加上 qa-run 標籤。workflow_dispatch 只給 Josh 手動備用（agent 不執行 gh workflow run）。
 name: QA e2e
 
 on:
   push:
-    branches: [chore/qa-ci-pilot]
+    branches: [chore/qa-ci-pilot, 'req/**']
   pull_request:
     types: [labeled, synchronize]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,7 +19,7 @@ concurrency:
 
 jobs:
   alerts:
-    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'qa-run')
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'qa-run')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -65,7 +66,7 @@ jobs:
 
       - name: 打包 jar（前端 build 包進 Spring Boot）
         shell: pwsh
-        run: ./stock-backend/scripts/package.ps1 -Stage jar -Id $env:QA_ID
+        run: ./stock-backend/scripts/package.ps1 -Stage jar -Id $env:QA_ID -SkipTests # 單元測試在兩個 repo 的 PR 檢查跑
 
       - name: jar 的 SHA-256
         id: jar
@@ -75,6 +76,20 @@ jobs:
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "jar SHA-256：$SHA（後端 ${{ steps.backend.outputs.ref }}）" >> "$GITHUB_STEP_SUMMARY"
           cat "stock-backend/dist/$QA_ID/build-info.json" >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Flyway 在 PostgreSQL 上沒有失敗的 migration
+        working-directory: stock-backend
+        env:
+          QA_JAR_DIR: ${{ github.workspace }}/stock-backend/dist/ci
+        run: |
+          docker compose -f docker-compose.qa.yml up -d --wait
+          # app 起來代表 Flyway 已經跑完（失敗的話 app 不會起來）
+          for i in $(seq 1 90); do curl -sf -o /dev/null http://localhost:18080/api/symbols && break; sleep 2; done
+          FAILED=$(docker exec stock-qa-postgres-1 psql -U stockwash -d stockwash_qa -tAc "SELECT count(*) FROM flyway_schema_history WHERE NOT success")
+          LATEST=$(docker exec stock-qa-postgres-1 psql -U stockwash -d stockwash_qa -tAc "SELECT 'V' || version || ' ' || description FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1")
+          echo "Flyway：失敗 $FAILED 筆，最新 $LATEST" >> "$GITHUB_STEP_SUMMARY"
+          docker compose -f docker-compose.qa.yml down -v
+          test "$FAILED" = "0"
 
       - name: 安裝 e2e 與瀏覽器
         working-directory: stock/tests/e2e

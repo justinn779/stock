@@ -112,7 +112,8 @@ test('A1～A5、A7 第一份清單', async ({ page }) => {
     // A4：桌面加入偏多第一檔，手機加入偏空第一檔。
     // 005 F5：加入後留在清單、按鈕變「查看」，按「查看」才切到個股頁
     const pick = size === 'desktop' ? latest.long[0] : latest.short[0];
-    const button = panel.getByRole('button', { name: new RegExp(pick.code) });
+    // 008 F2-4：「加自選／查看」是卡片裡獨立的按鈕（點卡片本身是開個股，008 另外測）
+    const button = panel.locator('.screener-card').filter({ has: page.locator('.symbol-main', { hasText: new RegExp(`^${pick.code}$`) }) }).locator('.screener-pick-action');
     await expect(button).toContainText('加自選');
     await button.click();
     await expect(button).toContainText('查看');

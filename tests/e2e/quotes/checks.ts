@@ -19,6 +19,8 @@ export async function openPage(page: Page, width = 1366) {
   await page.setViewportSize({ width, height: width < 500 ? 812 : 900 });
   await page.goto('/');
   await page.getByRole('tablist', { name: '主分頁' }).getByRole('tab', { name: '個股', exact: true }).click(); // 007-3：第一頁是總覽
+  // 008 F4-1：小於 768px 自選股預設收合，先展開才看得到每一列
+  if (width < 768) await page.getByRole('button', { name: '展開自選股清單' }).click();
   await expect(page.locator('.watchlist-row').first()).toBeVisible({ timeout: 30_000 });
 }
 export const row = (page: Page, code: string) => page.locator('.watchlist-row').filter({ has: page.locator('.watchlist-row-main', { hasText: code }) });

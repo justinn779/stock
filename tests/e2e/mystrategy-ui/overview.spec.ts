@@ -349,7 +349,7 @@ test('A5 瀏覽器儲存的例外：損壞、比程式新、寫入失敗、最�
 
 // ---------------------------------------------------------------- A1：存過策略（007-3） ----
 
-async function checkPicks(page: Page, d: Data, s: StrategyInput, region = overview(page).getByRole('region', { name: '今天的選股' })) {
+async function checkPicks(page: Page, d: Data, s: StrategyInput, region = overview(page).getByRole('region', { name: '今天的選股', exact: true }) /* 008：首頁上方另有「今天的選股摘要」 */) {
   const api0 = (await api<Picks>('POST', '/api/my-strategy/picks', { strategy: s })).body;
   expect(api0.dataDate).toBe(FRIDAY);
   expect(api0.eligibleCount).toBe(d.oracle.eligible(FRIDAY).length);
@@ -389,7 +389,7 @@ test('A1、F3 存過策略：今天的選股是主角，另外兩種依序在下
   await expect(tabs(page).getByRole('tab', { name: '總覽' })).toHaveAttribute('aria-selected', 'true');
   const home = overview(page);
   await expect(home.locator('.ov-section > h3')).toHaveText(['今天的選股', '模擬金額和走勢', '策略排行']);
-  await expect(home.getByRole('button', { name: '今天的選股' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(home.getByRole('button', { name: '今天的選股', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(home.getByLabel('首頁使用的策略'), '預設是第一個儲存的').toHaveValue('s1');
   const picks = await checkPicks(page, d, DEFAULT);
   // 加自選 → 變「查看」→ 查看切到個股
@@ -449,7 +449,7 @@ test('A1 切換主角後重新打開仍記得；切換首頁策略；0 檔是正
     await shot(page, `a1-view-${view}-1366`);
   }
   expect(JSON.parse((await getStore(page))!).homeView).toBe('TRIAL');
-  await home.getByRole('button', { name: '今天的選股' }).click();
+  await home.getByRole('button', { name: '今天的選股', exact: true }).click();
   // 首頁策略：偏空
   await home.getByLabel('首頁使用的策略').selectOption('s2');
   await page.reload();

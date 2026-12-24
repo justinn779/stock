@@ -309,6 +309,38 @@ test('A7 舊紀錄（沒有快照）：用目前的規則；規則刪了寫「�
 
 // ---------------------------------------------------------------- A2 ----
 
+test('Fix 1-1 不是 0 的數值也用白話：不出現「目前價 - MA20」這種寫法', async ({ page }) => {
+  watchConsole(page);
+  // PM 12/24：任何數值都用白話（例如「收盤價比 20 日均線高 5 元以上」）。確切文字由 Front 定，這裡只檢查沒有指標代號或算式
+  const name = 'QA 非零均線差';
+  const res = await call('POST', '/api/smart-order/rules', { name, scope: 'STOCK', market: 'TW', code: '2882', active: false, eodConditions: [],
+    intradayConditions: [{ indicatorKey: 'PRICE_VS_MA20', operator: 'GT', value: '5' }, { indicatorKey: 'PRICE_VS_MA5', operator: 'LT', value: '-100000' }],
+    conditionLogic: 'AND', maxNotificationsPerDay: 1 });
+  expect(res.status, await res.clone().text()).toBe(200);
+  await open(page, `${MONDAY}T10:42:30`);
+  await mainTab(page, '條件通知');
+  const text = page.locator('.smart-order-rule-item', { hasText: name }).locator('.smart-order-rule-conditions');
+  await expect(text).toBeVisible();
+  note('非零均線差的白話', await text.innerText());
+  await expect(text).not.toHaveText(/MA\d|目前價\s*-|PRICE_|\b(GTE|LTE|GT|LT)\b/);
+  await expect(text).toContainText('20 日均線');
+  await expect(text).toContainText('5 日均線');
+  const del = await call('DELETE', `/api/smart-order/rules/${await ruleId(name)}`);
+  expect(del.status).toBeLessThan(300);
+});
+
+test('Fix 1-2 規則全部刪除後，首頁仍顯示今天已觸發的通知', async ({ page }) => {
+  watchConsole(page);
+  // 不真的刪光（後面的測試還要用）：規則清單換成空的，通知紀錄用真的
+  await page.route('**/api/smart-order/rules', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: [] }) : r.continue()));
+  await open(page, `${MONDAY}T10:42:40`);
+  const box = today(page, '今天觸發的通知');
+  await expect(box.locator('li')).toHaveCount(2);
+  await expect(box).toContainText(DELETED);
+  await expect(box).toContainText(KEPT);
+  await expect(box, '有紀錄就不顯示引導').not.toContainText('還沒有條件通知');
+});
+
 test('A2 個股頁不顯示總經；首頁「大盤與總經」按「看更多」展開', async ({ page }) => {
   watchConsole(page);
   await open(page, `${MONDAY}T10:43:00`);
@@ -430,6 +462,8 @@ test('A5 五個範本：帶入白話、存檔內容和手動選同樣條件完�
     if (t === TEMPLATES[0]) await shot(page, 'a5-template-form');
     const fromTemplate = await save(page, form);
     await expect(page.locator('.toast', { hasText: `已新增規則「台積電${t.name}」` })).toHaveCount(1);
+    // Fix.md 1-3（PM 12/24）：表單送出後的提示或規則列表寫明從下一個交易日盤中開始檢查（文字由 Front 定，只認關鍵字）
+    if (t === TEMPLATES[0]) await expect(page.locator('.toast, .smart-order-panel').filter({ hasText: /下一個交易日/ }).first()).toBeVisible();
     expect(fromTemplate, `${t.name}：範本帶入的內容`).toEqual({ name: `台積電${t.name}`, scope: 'STOCK', market: 'TW', code: '2330', active: true,
       eodConditions: [], intradayConditions: t.intraday, conditionLogic: t.logic, maxNotificationsPerDay: 1 });
 
@@ -474,7 +508,7 @@ test('A5 五個範本：帶入白話、存檔內容和手動選同樣條件完�
 
 // ---------------------------------------------------------------- A8 ----
 
-test('A8 375px：自選股預設收合；點股票後收合並捲到個股內容', async ({ page }) => {
+test('A8 375px：自選股預設收合；點股票後捲到個股內容', async ({ page }) => {
   watchConsole(page);
   await open(page, `${MONDAY}T10:50:00`, 375);
   await mainTab(page, '個股');
@@ -488,8 +522,7 @@ test('A8 375px：自選股預設收合；點股票後收合並捲到個股內容
   await expect(page.locator('.stock-header-code')).toHaveText('2317');
   await expect.poll(async () => Math.round((await page.locator('#stock-content').boundingBox())!.y), { message: '捲到個股內容頂端' }).toBeLessThanOrEqual(10);
   expect(Math.round((await page.locator('#stock-content').boundingBox())!.y)).toBeGreaterThanOrEqual(-10);
-  // spec F4-1 只寫捲到個股內容；收合是 front.md FE9 才有，PM 判斷前先用 soft
-  await expect.soft(toggle, 'front.md FE9：點股票後收合').toHaveAttribute('aria-expanded', 'false');
+  // PM 12/24：只捲動、不收合（以 spec F4-1 為準），清單收不收合都可以
   await shot(page, 'a8-after-pick-375');
 });
 

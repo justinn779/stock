@@ -1,6 +1,6 @@
 # 前端專案簡介
 
-給每份需求開新對話時先讀。以 `main`（含 010）為準，取代 HANDOFF.md 的前端部分。API 欄位以 `stock-spec/api.md` 為準，這裡只講對應關係與陷阱。
+給每份需求開新對話時先讀。以 `main`（含 008）為準，取代 HANDOFF.md 的前端部分。API 欄位以 `stock-spec/api.md` 為準，這裡只講對應關係與陷阱。
 
 ## 技術與指令（在 `frontend/`）
 
@@ -37,13 +37,13 @@ React 19、TypeScript、Vite 8、Recharts、Vitest + Testing Library（jsdom）�
 | 功能 | 檔案 | 主要 API |
 | --- | --- | --- |
 | 自選股清單、小走勢圖、新增／移除 | `WatchlistPanel`、`GlobalSearch`、`SymbolSearch`、`Sparkline` | `/api/symbols`、`/api/quotes`、`/api/price/{code}/history` |
-| 個股標題（價格、漲跌、報價時間與狀態、兩張摘要卡） | `StockHeader`、`quoteFormat.ts` | `/api/quotes` |
+| 個股標題（價格、漲跌、報價時間與狀態、本檔評分卡、白話結論） | `StockHeader`、`quoteFormat.ts`、`plainSummary.ts` | `/api/quotes` |
 | 走勢（K 線、MA、RSI／MACD） | `TrendPanel` | `/api/price/{code}/history`、`/api/quotes/{symbol}/history`（備用折線） |
 | 綜合評分（短／中／長，四個面向） | `ScorePanel` | `/api/scoring/{code}?market=` |
 | 基本面／籌碼面（台、美不同欄位） | `FundamentalChipTabs`、`ValueBadge` | `/api/fundamental`、`/api/chip`、`/api/us-*` |
-| 均線交叉回測（MA5/MA20，單一標的） | `BacktestPanel` | `/api/backtest/{code}` |
-| 總經 | `MacroSection` | `/api/macro/*` |
-| 條件通知（智慧單）、Telegram 狀態、觸發歷史 | `SmartOrderPanel` | `/api/smart-order/*` |
+| 均線交叉試算（MA5/MA20，單一標的，預設收合） | `BacktestPanel` | `/api/backtest/{code}` |
+| 總經（在「今天」首頁，看更多才展開） | `MacroSection`、`today/TodayMarket` | `/api/macro/*` |
+| 條件通知（智慧單）、範本、白話條件、觸發歷史 | `SmartOrderPanel`、`ruleText.ts`、`RuleSymbolPicker` | `/api/smart-order/*` |
 | 全市場訊號篩選（003）：今日訊號／預測紀錄 | `ScreenerPanel`、`ScreenerSignals`、`ScreenerPredictions`、`screenerFormat.ts` | `/api/screener/signals｜predictions｜performance` |
 | 策略分頁（004）：版本、回測、調整比較、退回、自動更換 | `ScreenerStrategy`、`StrategyBlocks`、`AdminConfirmDialog`、`strategyFormat.ts`、`adminCredential.ts` | `/api/strategy*` |
 | 我的策略（007-2）：編輯、一年試算、儲存在瀏覽器 | `src/myStrategy/`：`MyStrategyPanel`、`StrategyEditor`、`TrialResultView`、`TrialTrades`、`useTrial`、`useMyStrategies`、`storage.ts`、`format.ts` | `/api/my-strategy/options｜trials｜trials/{id}｜trials/{id}/trades` |
@@ -98,3 +98,11 @@ React 19、TypeScript、Vite 8、Recharts、Vitest + Testing Library（jsdom）�
     - 三個區塊依序載入：主角先，另外兩個等前面的完成（`onSettled`）。策略排行一次只送一個試算，不在畫面上（`useOnScreen`）不送。
     - 前往「我的策略」用 `IncomingEdit`（`draft` 範本或 `open` 已存策略），由 `App` 暫存、`MyStrategyPanel` 套用後清掉。
     - 既有 E2E 假設第一頁是個股，007-3 改預設頁後要 QA 配合。
+15. **好用度（008）**：
+    - 「總覽」上半部是「今天」首頁（`src/today/`：`TodayWatchlist`、`TodayPicks`、`TodayAlerts`、`TodayMarket`，class 前綴 `.today-`），各區自己載入、失敗只影響該區；`OverviewPanel` 的 `today` prop 由 `App` 傳入，沒傳就不顯示。
+    - **白話結論 `plainSummary()`、白話條件 `ruleText.ts`（`describeRule`、`RULE_TEMPLATES`、`triggerView`）是純函式，有單元驗收測試，改文字規則要同步改測試**。
+    - 術語說明在 `Glossary.tsx`（`Term`、`GlossaryText`），文字由 spec 定，不自己改；手機點一下展開。
+    - 每日選股卡片：`.screener-open` 整列點開個股（不加自選）；`.screener-pick-action` 才是「＋ 加自選」。不在自選的個股用 `ViewExtra`（市場、中文名）開頁，頁首有「＋ 加自選」。
+    - 條件通知的個股用 `RuleSymbolPicker` 搜尋全部台美股，不限自選股；通知紀錄優先用 `ruleName`／`ruleScope`／`ruleMarket`／`ruleCode`（api.md v6 快照），沒有就用目前規則，規則被刪顯示「已刪除的規則」。
+    - 手機（<768px）自選股預設收合、點股票捲到 `#stock-content`；頁首「設定」「重新抓取資料」只剩圖示。
+    - 首頁大盤摘要沒有加權指數（API 沒有每日大盤）。

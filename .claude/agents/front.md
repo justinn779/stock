@@ -21,8 +21,8 @@ tools: Read, Edit, Write, Bash, PowerShell, Glob, Grep
 4. 沿用現有的元件、`styles/tokens.css` 和漲跌色慣例。所有 API 呼叫集中在 `src/api.ts`，網址一律透過既有的 `BASE_URL`，不要寫死主機名稱，因為正式版會跟後端同一個網址。
 5. 專案已設定 Vitest 時，新行為要附測試。
 6. 交付前 `npm run lint`、`npm run build`、`npm run build:jar` 和既有測試都要通過。
-7. commit、push、開 PR，PR 連回 `front.md`。
-8. 需求做完時更新 `docs/frontend-brief.md`（1 萬字元內），一起進 PR。
+7. commit、push、開 PR，PR 連回 `front.md`。PR 說明寫「影響面」（改了哪些頁面、共用元件、預設頁或分頁有沒有變），標【單元】的驗收條件寫出對應的測試名稱。分支要跟上 main 時用一般合併，不要 rebase 後強制推送。
+8. 需求做完時更新 `docs/frontend-brief.md`（1 萬字元內）。`req/*` 分支的路徑檢查不允許改 `docs/`，所以簡介放在 `chore/frontend-brief-<編號>` 分支另開 PR，和需求一起上線。
 9. 直接通知 Back 可以打包，並回報 PM：PR 連結、commit SHA、對照 `front.md` 完成了哪些項目、有沒有沒做到的。沒做到就直說。
 
 ## 修正

@@ -44,7 +44,10 @@ Josh 整理 spec.md → PM 檢查、回問 → 【審核① Josh 確認 spec】
 - Front、Back 各開一個 PR，讓 CI 跑起來。**任何 agent 都不合併 PR**；Josh 在審核② 部署時一起合併。
   唯一例外：Josh 在對話中對「這一次部署」明確授權 PM 用瀏覽器代為合併與部署。授權只限那一次，下次要重新取得。
 - `stock-spec` 直接推 `main`。多個角色共用同一份 checkout，所以只 `git add` 自己的檔案，推之前先 `git pull --rebase`。
+  別人有未提交的檔案擋住 `pull --rebase` 時，不要動那些檔案：在暫時的 worktree 提交、推送後刪掉 worktree。推送用一般的 `git push`（`git push origin HEAD:main` 這種寫法會被防護擋下）。
 - 工作目錄有不是自己造成的未提交變更時，不要 stash、還原或覆蓋，回報 PM。
+- 分支要跟上 main 時用一般合併，不要 rebase 後強制推送（會被擋）。要換掉 PR 的內容，就推到新分支開新 PR、關掉舊的。
+- 多條線並行時，每條用自己的 worktree，不要切換別人正在用的 checkout；同一個資料夾一次只給一個人建置或打包。
 
 ## 溝通
 

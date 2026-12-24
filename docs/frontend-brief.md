@@ -11,7 +11,7 @@ React 19、TypeScript、Vite 8、Recharts、Vitest + Testing Library（jsdom）�
 | `npm run dev` | 開發，後端網址見 `.env`（本機 `http://localhost:8080`） |
 | `npm run lint` | oxlint。既有的 `set-state-in-effect`、`purity` 警告是舊的，不是錯誤；不要新增錯誤 |
 | `npm test` | Vitest，測試檔與元件同資料夾（`*.test.tsx`） |
-| `npm run build` | `tsc -b` + vite build，base 是 `/stock/`（GitHub Pages） |
+| `npm run build` | `tsc -b` + vite build，base 是 `/stock-screener/`（GitHub Pages） |
 | `npm run build:jar` | base `/`、輸出 `dist-jar`，API 用相對路徑（`.env.jar` 的 `VITE_API_BASE_URL` 是空字串），給 Back 包進 jar |
 
 - CI（`pr-check.yml`）：`frontend/**` 有變更就跑 `npm ci`、lint、build、test，Node 22。四個都要過。

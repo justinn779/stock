@@ -12,7 +12,8 @@ const BACKEND = process.env.STOCK_BACKEND_DIR
 const TOKEN = 'qa-local-trigger'; // 只存在於本機測試環境，寫在 stock-backend 的 docker-compose.qa.yml
 
 function script(...args: string[]) {
-  execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'scripts/qa-env.ps1', ...args],
+  // Windows 用內建的 Windows PowerShell，其他平台（GitHub Actions）用 pwsh
+  execFileSync(process.platform === 'win32' ? 'powershell.exe' : 'pwsh', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'scripts/qa-env.ps1', ...args],
     { cwd: BACKEND, stdio: ['ignore', 'inherit', 'inherit'], timeout: 420_000 });
 }
 

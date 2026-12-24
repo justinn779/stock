@@ -19,6 +19,8 @@ export async function useSlowSources() {
     env: { ...process.env, QA_JAR_DIR: path.join(BACKEND, 'dist', process.env.QA_ID ?? '004'), QA_FIXED_NOW: 'unused',
       QA_FIXTURES_DIR: path.resolve(HERE, '../strategy/fixtures'), QA_SLOW_DIR: HERE },
   });
+  // 容器起來不代表服務已經在聽（runner 上比較快就會碰到）：最多等 30 秒
+  await expect.poll(async () => fetch(`${CONTROL}/slow`).then((r) => r.status, () => 0), { timeout: 30_000, intervals: [500] }).toBe(200);
   await setRules([]);
 }
 

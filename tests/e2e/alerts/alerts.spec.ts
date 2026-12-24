@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +24,11 @@ interface Catalog { key: string; label: string; timing: 'EOD' | 'INTRADAY'; scop
 
 const ids: Record<string, number> = {};
 const rules = async () => new Map((await get<Rule[]>('/api/smart-order/rules')).body.map((r) => [r.name, r]));
+// 一項失敗後 Playwright 會換新的 worker，模組變數會清空：從 API 依名稱查回，避免後面的項目連帶失敗
+test.beforeAll(async () => {
+  if (Object.keys(ids).length) return;
+  try { for (const [name, r] of await rules()) ids[name] = r.id; } catch { /* 環境還沒起來（第一項會建立） */ }
+});
 const logs = async () => (await get<Log[]>('/api/smart-order/triggers')).body;
 const sent = async (name: string) => (await messages()).filter((m) => m.text.startsWith(`[條件通知] ${name} 條件成立`)).map((m) => m.text);
 const call = (method: string, url: string, body: unknown) =>
@@ -74,9 +80,11 @@ test('準備：環境、資料、規則', async () => {
 test('A1、A3 週一 09:05 開盤：沒有網頁也會抓報價並通知；不在自選股的股票也會抓', async () => {
   await setModes(ALL_OK);
   await setBodies(tw('09:04:50'));
+  // 先停掉舊的 app、清除請求紀錄再重啟：環境啟動快時（GitHub Actions）第一輪在重啟後馬上就抓完，規則成立後不會再抓
+  execFileSync('docker', ['stop', 'stock-qa-app-1'], { stdio: 'ignore', timeout: 60_000 });
+  await clearRequests();
   await restart(`${MONDAY}T09:05:00`);
   const ready = Date.now();
-  await clearRequests();
   // 不呼叫 /api/quotes、不開網頁，只靠排程
   for (const name of ['盤中價格', '不在自選股', '所有盤中條件']) {
     await expect.poll(async () => (await sent(name)).length, { timeout: 300_000, intervals: [3_000], message: `${name} 5 分鐘內通知` }).toBe(1);

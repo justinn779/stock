@@ -11,18 +11,28 @@ import {
 } from '../api';
 import type { IndicatorCatalogEntry, SmartOrderCondition, SmartOrderRule, SmartOrderTriggerLog, TelegramStatus, TrackedSymbol } from '../types';
 import { lastCheckView } from '../lastCheckFormat';
+import { describeRule, RULE_TEMPLATES, triggerView, type RuleTemplate } from '../ruleText';
+import { RuleSymbolPicker, type PickedSymbol } from './RuleSymbolPicker';
+import twSymbolsData from '../data/twSymbols.json';
+import usSymbolsData from '../data/usSymbols.json';
+import type { SymbolRef } from '../types';
 import { BellIcon, ChevronIcon, PlusIcon, TrashIcon } from './Icons';
+
+const TW_REFERENCE: SymbolRef[] = twSymbolsData;
+const US_REFERENCE: SymbolRef[] = usSymbolsData;
 
 const SIGNAL_LIGHT_VALUES = ['紅', '黃紅', '綠', '黃藍', '藍'];
 
 interface Props {
   trackedSymbols: TrackedSymbol[];
   showToast: (message: string) => void;
+  /** 每次加 1 就打開新增表單（首頁的「建立一條」用） */
+  openNew?: number;
 }
 
 type EditState = 'none' | 'new' | number;
 
-export function SmartOrderPanel({ trackedSymbols, showToast }: Props) {
+export function SmartOrderPanel({ trackedSymbols, showToast, openNew = 0 }: Props) {
   const [catalog, setCatalog] = useState<IndicatorCatalogEntry[]>([]);
   const [rules, setRules] = useState<SmartOrderRule[]>([]);
   const [triggers, setTriggers] = useState<SmartOrderTriggerLog[]>([]);
@@ -31,6 +41,10 @@ export function SmartOrderPanel({ trackedSymbols, showToast }: Props) {
   const [editing, setEditing] = useState<EditState>('none');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (openNew > 0) setEditing('new');
+  }, [openNew]);
 
   const refresh = useCallback(async () => {
     const [catalogRes, rulesRes, triggersRes, telegramRes] = await Promise.allSettled([
@@ -81,7 +95,8 @@ export function SmartOrderPanel({ trackedSymbols, showToast }: Props) {
       setBusy(true);
       if (editing === 'new') {
         await createSmartOrderRule(input);
-        showToast(`已新增規則「${input.name}」`);
+        const untracked = input.scope === 'STOCK' && input.code && !trackedSymbols.some((s) => s.code.toUpperCase() === input.code?.toUpperCase());
+        showToast(`已新增規則「${input.name}」${untracked ? '。這檔不在自選股，條件照常檢查' : ''}`);
       } else if (typeof editing === 'number') {
         await updateSmartOrderRule(editing, input);
         showToast(`已更新規則「${input.name}」`);
@@ -142,6 +157,7 @@ export function SmartOrderPanel({ trackedSymbols, showToast }: Props) {
                 <span className="market-badge market-badge-inline">{rule.scope === 'STOCK' ? rule.code : rule.market}</span>
                 <span>{rule.name}</span>
               </div>
+              <div className="smart-order-rule-conditions">{describeRule(rule, catalog)}</div>
               <div className="smart-order-rule-meta">
                 {ruleStatusText(rule)} · 每日上限 {rule.maxNotificationsPerDay} 次 · 今日已發 {rule.notifiedCountToday} 次
               </div>
@@ -174,11 +190,15 @@ export function SmartOrderPanel({ trackedSymbols, showToast }: Props) {
       {historyOpen && (
         <ul className="smart-order-trigger-list">
           {triggers.map((t) => {
-            const rule = rules.find((r) => r.id === t.ruleId);
+            const v = triggerView(t, rules, catalog);
             return (
               <li key={t.id} className="smart-order-trigger-item">
                 <span className="smart-order-trigger-time">{new Date(t.triggeredAt).toLocaleString('zh-TW')}</span>
-                <span>{rule?.name ?? `規則 #${t.ruleId}`}</span>
+                <span className="smart-order-trigger-rule">
+                  {v.ruleName}
+                  {v.stockLabel && <span className="smart-order-trigger-stock"> · {v.stockLabel}</span>}
+                </span>
+                <span className="smart-order-trigger-conditions">{v.conditions}</span>
                 <span className="smart-order-trigger-stage">{t.stage === 'EOD' ? '盤後條件' : '盤中條件'}</span>
                 {t.notifyStatus === 'SKIPPED' ? (
                   <span className="smart-order-trigger-status skipped">未判斷：{t.errorMessage}</span>
@@ -271,14 +291,47 @@ function RuleForm({
   const [name, setName] = useState(initial?.name ?? '');
   const [scope, setScope] = useState<'STOCK' | 'MARKET'>(initial?.scope ?? 'STOCK');
   const [market, setMarket] = useState<'TW' | 'US'>((initial?.market as 'TW' | 'US') ?? 'TW');
-  const [code, setCode] = useState(initial?.code ?? '');
+  const [picked, setPicked] = useState<PickedSymbol | null>(() => {
+    if (!initial?.code) return null;
+    const known = trackedSymbols.find((t) => t.code === initial.code);
+    return { market: (initial.market as 'TW' | 'US') ?? 'TW', code: initial.code, name: known?.nameZh ?? '' };
+  });
+  const [template, setTemplate] = useState<RuleTemplate | null>(null);
+  const [autoName, setAutoName] = useState('');
+  const code = picked?.code ?? '';
   const [active, setActive] = useState(initial?.active ?? true);
   const [conditionLogic, setConditionLogic] = useState<'AND' | 'OR'>(initial?.conditionLogic ?? 'AND');
   const [maxNotificationsPerDay, setMaxNotificationsPerDay] = useState(initial?.maxNotificationsPerDay ?? 1);
   const [eodConditions, setEodConditions] = useState<SmartOrderCondition[]>(initial?.eodConditions ?? []);
   const [intradayConditions, setIntradayConditions] = useState<SmartOrderCondition[]>(initial?.intradayConditions ?? []);
 
-  const symbolsForMarket = trackedSymbols.filter((s) => s.market === market);
+  const notTracked = scope === 'STOCK' && picked !== null && !trackedSymbols.some((t) => t.code.toUpperCase() === picked.code.toUpperCase());
+
+  function nameFor(t: RuleTemplate, p: PickedSymbol | null): string {
+    return `${p?.name ?? ''}${t.name}`;
+  }
+
+  function applyTemplate(t: RuleTemplate) {
+    setTemplate(t);
+    setScope('STOCK');
+    setEodConditions([]);
+    setIntradayConditions(t.intraday.map((c) => ({ ...c })));
+    setConditionLogic(t.logic);
+    const next = nameFor(t, picked);
+    setName(next);
+    setAutoName(next);
+  }
+
+  function pickSymbol(p: PickedSymbol) {
+    setPicked(p);
+    setMarket(p.market);
+    // 名稱還是範本自動帶的，就跟著股票改
+    if (template && (name === '' || name === autoName)) {
+      const next = nameFor(template, p);
+      setName(next);
+      setAutoName(next);
+    }
+  }
   const eodCatalog = catalog.filter((c) => c.timing === 'EOD' && c.scope === scope);
   const intradayCatalog = catalog.filter((c) => c.timing === 'INTRADAY' && c.scope === scope);
 
@@ -305,6 +358,16 @@ function RuleForm({
 
   return (
     <div className="smart-order-form">
+      {!initial && (
+        <div className="smart-order-templates" role="group" aria-label="常用範本">
+          <span className="smart-order-templates-label">常用範本，點一下帶入：</span>
+          {RULE_TEMPLATES.map((t) => (
+            <button key={t.id} type="button" className={`segment-tab ${template?.id === t.id ? 'active' : ''}`} aria-pressed={template?.id === t.id} onClick={() => applyTemplate(t)}>
+              {t.name}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="form-row">
         <label>
           規則名稱
@@ -317,29 +380,27 @@ function RuleForm({
             <option value="MARKET">大盤/總經</option>
           </select>
         </label>
-        <label>
-          市場
-          <select className="select-input" value={market} onChange={(e) => setMarket(e.target.value as 'TW' | 'US')}>
-            <option value="TW">台股</option>
-            <option value="US">美股</option>
-          </select>
-        </label>
-        {scope === 'STOCK' && (
+        {scope === 'MARKET' && (
           <label>
-            個股代號
-            {symbolsForMarket.length > 0 ? (
-              <select className="select-input" value={code} onChange={(e) => setCode(e.target.value)}>
-                <option value="">請選擇</option>
-                {symbolsForMarket.map((s) => (
-                  <option key={s.code} value={s.code}>
-                    {s.code} {s.nameZh ?? s.nameEn ?? ''}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input type="text" className="text-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder="例如：2330" />
-            )}
+            市場
+            <select className="select-input" value={market} onChange={(e) => setMarket(e.target.value as 'TW' | 'US')}>
+              <option value="TW">台股</option>
+              <option value="US">美股</option>
+            </select>
           </label>
+        )}
+        {scope === 'STOCK' && (
+          <div className="rule-symbol-field">
+            <span className="rule-symbol-label">個股</span>
+            <RuleSymbolPicker
+              twReference={TW_REFERENCE}
+              usReference={US_REFERENCE}
+              value={picked}
+              onPick={pickSymbol}
+              onClear={() => setPicked(null)}
+            />
+            {notTracked && <p className="smart-order-hint">這檔不在自選股，條件照常檢查。</p>}
+          </div>
         )}
       </div>
 
@@ -379,6 +440,12 @@ function RuleForm({
         catalog={intradayCatalog}
         onChange={setIntradayConditions}
       />
+
+      {(eodConditions.length > 0 || intradayConditions.length > 0) && (
+        <p className="smart-order-plain" data-testid="rule-plain">
+          白話：{describeRule({ eodConditions, intradayConditions, conditionLogic }, catalog)}
+        </p>
+      )}
 
       <div className="smart-order-form-actions">
         <button type="button" onClick={handleSubmit} disabled={busy || !canSubmit()}>

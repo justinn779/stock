@@ -4,7 +4,8 @@ import { fmtMoney, strategySignature } from '../myStrategy/format';
 import type { IncomingEdit } from '../myStrategy/MyStrategyPanel';
 import type { HomeView, SavedStrategy, TemplateList } from '../myStrategy/types';
 import { useMyStrategies } from '../myStrategy/useMyStrategies';
-import type { SymbolRef, TrackedSymbol } from '../types';
+import type { SymbolRef, TrackedSymbol, ViewExtra } from '../types';
+import { TodayPage, type TodayProps } from '../today/TodayPage';
 import { PicksSection } from './PicksSection';
 import { RankingSection } from './RankingSection';
 import { TemplateHome } from './TemplateHome';
@@ -15,17 +16,21 @@ const VIEW_LABEL: Record<HomeView, string> = { PICKS: '今天的選股', TRIAL: 
 
 interface Props {
   trackedSymbols: TrackedSymbol[];
-  onSelect: (code: string) => void;
+  onSelect: (code: string, extra?: ViewExtra) => void;
   onAdd: (market: 'TW' | 'US', entry: SymbolRef) => unknown;
   /** 前往「我的策略」，可帶著範本或要編輯的策略 */
   onEdit: (incoming: IncomingEdit | null) => void;
+  /** 「今天」首頁上半部要的資料；沒給就只顯示原本的總覽（測試用） */
+  today?: TodayProps;
 }
 
-export function OverviewPanel({ trackedSymbols, onSelect, onAdd, onEdit }: Props) {
+export function OverviewPanel({ trackedSymbols, onSelect, onAdd, onEdit, today }: Props) {
   const { store, problem, save, setHome } = useMyStrategies();
+  const todayBlock = today ? <TodayPage {...today} trackedSymbols={trackedSymbols} onSelect={onSelect} /> : null;
   if (store.items.length === 0) {
     return (
       <div className="ov-panel">
+        {todayBlock}
         {problem && <ProblemBanner />}
         <TemplateHome
           onCreate={() => onEdit(null)}
@@ -39,6 +44,7 @@ export function OverviewPanel({ trackedSymbols, onSelect, onAdd, onEdit }: Props
   const view: HomeView = VIEW_ORDER.includes(store.homeView) ? store.homeView : 'PICKS';
   return (
     <div className="ov-panel">
+      {todayBlock}
       {problem && <ProblemBanner />}
       <StrategyHome
         key={`${home.id}:${strategySignature(home.principal, home.strategy)}:${view}`}

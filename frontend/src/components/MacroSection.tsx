@@ -1,4 +1,5 @@
 import type { MacroIndicator, UsMacroIndicator } from '../types';
+import { Term } from './Glossary';
 import { ValueBadge } from './ValueBadge';
 import { SkeletonGrid } from './Skeleton';
 import { FreshnessNote, type SectionStatus } from './FreshnessNote';
@@ -72,7 +73,7 @@ export function MacroSection({ twHistory, usHistory, loading, status }: Props) {
           <div className="macro-light-item" style={{ borderColor: lightColor }}>
             <span className="macro-light-dot" style={{ background: lightColor }} />
             <div>
-              <div className="macro-light-label">台 景氣對策信號（{formatYearMonth(twLatest.yearMonth)}）</div>
+              <div className="macro-light-label">台 <Term term="景氣燈號">景氣對策信號</Term>（{formatYearMonth(twLatest.yearMonth)}）</div>
               <div className="macro-light-value" style={{ color: lightColor }}>
                 {light || '—'}（{twLatest.signalScore ?? '—'} 分）· {LIGHT_INTERPRETATION[light] ?? ''}
               </div>

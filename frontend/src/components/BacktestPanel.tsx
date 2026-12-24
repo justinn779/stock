@@ -17,6 +17,8 @@ interface Props {
 export function BacktestPanel({ symbol, market, result, loading, status }: Props) {
   const { colors } = useColorConvention();
   const [tradesOpen, setTradesOpen] = useState(false);
+  // 預設收合：這是歷史參考，不要搶在評分前面
+  const [open, setOpen] = useState(false);
 
   if (!symbol || !market) {
     return (
@@ -46,6 +48,7 @@ export function BacktestPanel({ symbol, market, result, loading, status }: Props
   }
 
   const maxBar = Math.max(Math.abs(result.totalReturnPct), Math.abs(result.buyHoldReturnPct), 1);
+  const edge = result.totalReturnPct - result.buyHoldReturnPct;
 
   return (
     <div className="panel backtest-panel">
@@ -54,7 +57,19 @@ export function BacktestPanel({ symbol, market, result, loading, status }: Props
         <FreshnessNote status={status} />
         <span className="chip-date">近 {result.barCount} 個交易日</span>
       </h2>
-
+      <button type="button" className="link-button backtest-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <ChevronIcon size={13} open={open} /> {open ? '收合' : '展開'}
+        <span className="backtest-summary-line tabular-nums">
+          {' '}
+          均線交叉 {result.totalReturnPct >= 0 ? '+' : ''}
+          {result.totalReturnPct.toFixed(2)}%，
+          <span style={{ color: edge >= 0 ? colors.up : colors.down }}>
+            {edge >= 0 ? '優於' : '落後'}持有 {Math.abs(edge).toFixed(1)}pt
+          </span>
+        </span>
+      </button>
+      {open && (
+        <div className="backtest-body">
       <div className="backtest-compare">
         <BacktestBar label="均線交叉報酬率" value={result.totalReturnPct} max={maxBar} colors={colors} />
         <BacktestBar label="買進持有報酬率" value={result.buyHoldReturnPct} max={maxBar} colors={colors} />
@@ -112,6 +127,8 @@ export function BacktestPanel({ symbol, market, result, loading, status }: Props
                 ))}
             </tbody>
           </table>
+        </div>
+      )}
         </div>
       )}
     </div>

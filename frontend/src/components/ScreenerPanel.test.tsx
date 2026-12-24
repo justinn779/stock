@@ -6,6 +6,7 @@ import { ColorConventionProvider } from '../hooks/useColorConvention';
 import { taipeiToday } from '../screenerFormat';
 import type { Prediction, ScreenerSignal, ScreenerStats, SignalList, TrackedSymbol } from '../types';
 import { ScreenerPanel } from './ScreenerPanel';
+import { isTied } from './ScreenerSignals';
 
 vi.mock('../api', () => ({
   fetchScreenerSignals: vi.fn(),
@@ -138,20 +139,34 @@ describe('ScreenerPanel', () => {
     expect(screen.getByText('依策略 v3 計算，可能和個股評分不同')).toBeInTheDocument();
   });
 
-  it('點選未追蹤的標的會加入自選股', async () => {
+  it('點「＋ 加自選」會加入自選股，不開個股', async () => {
     const { onAdd, onSelect } = renderPanel();
-    await userEvent.click(await screen.findByRole('button', { name: /台積電/ }));
+    await screen.findByRole('region', { name: '偏多清單' });
+    await userEvent.click(screen.getByRole('button', { name: '＋ 加自選' }));
     expect(onAdd).toHaveBeenCalledWith('TW', { code: '2330', nameZh: '台積電' });
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it('點卡片直接開個股內容，不加自選（帶著市場與名稱）', async () => {
+    const { onAdd, onSelect } = renderPanel();
+    await userEvent.click(await screen.findByRole('button', { name: /查看 2330/ }));
+    expect(onSelect).toHaveBeenCalledWith('2330', { market: 'TW', nameZh: '台積電' });
+    expect(onAdd).not.toHaveBeenCalled();
+  });
+
   it('已追蹤的標的顯示「查看」，點選只切換到個股頁', async () => {
     const { onAdd, onSelect } = renderPanel([{ code: '2330', market: 'TW', nameZh: '台積電', nameEn: null }]);
-    const button = await screen.findByRole('button', { name: /台積電/ });
-    expect(button).toHaveTextContent('查看');
+    await screen.findByRole('region', { name: '偏多清單' });
+    const button = screen.getByRole('button', { name: '查看' });
     await userEvent.click(button);
-    expect(onSelect).toHaveBeenCalledWith('2330');
+    expect(onSelect).toHaveBeenCalledWith('2330', { market: 'TW', nameZh: '台積電' });
     expect(onAdd).not.toHaveBeenCalled();
+  });
+
+  it('「目標幅度」有說明提示', async () => {
+    renderPanel();
+    await screen.findByRole('region', { name: '偏多清單' });
+    expect(screen.getByRole('button', { name: /目標幅度：/ })).toBeInTheDocument();
   });
 
   it('從未完成過時顯示尚未有篩選結果', async () => {
@@ -229,5 +244,16 @@ describe('ScreenerPanel', () => {
       expect(fetchScreenerPredictions).toHaveBeenLastCalledWith({ direction: 'SHORT', strategyVersion: 'v1' }, 0, 30),
     );
     expect(fetchScreenerPerformance).toHaveBeenLastCalledWith({ direction: 'SHORT', strategyVersion: 'v1' });
+  });
+});
+
+describe('isTied（同分判斷）', () => {
+  const sig = (shortScore: number) => ({ shortScore }) as never;
+  it('四捨五入到 2 位後和上一名或下一名相同才算同分', () => {
+    const items = [sig(0.4812), sig(0.4791), sig(0.3)];
+    expect(isTied(items, 0)).toBe(true);
+    expect(isTied(items, 1)).toBe(true);
+    expect(isTied(items, 2)).toBe(false);
+    expect(isTied([sig(0.5)], 0)).toBe(false);
   });
 });

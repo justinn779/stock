@@ -12,13 +12,14 @@ export function SettingsPopover() {
     <div className="settings-popover-wrap" ref={containerRef}>
       <button
         type="button"
-        className="icon-button"
+        className="icon-button settings-button"
         aria-label="設定"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         title="設定"
       >
         <SettingsIcon size={18} />
+        <span className="settings-button-text">設定</span>
       </button>
       {open && (
         <div className="settings-popover" role="menu">

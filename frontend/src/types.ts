@@ -54,6 +54,12 @@ export interface TrackedSymbol {
   nameEn: string | null;
 }
 
+/** 看一檔不在自選股的股票時，個股頁需要的最少資料 */
+export interface ViewExtra {
+  market: 'TW' | 'US';
+  nameZh?: string;
+}
+
 export interface SymbolRef {
   code: string;
   nameZh: string;
@@ -235,6 +241,11 @@ export interface SmartOrderTriggerLog {
   matchedConditions: SmartOrderCondition[];
   notifyStatus: 'SENT' | 'FAILED' | 'SKIPPED';
   errorMessage: string | null;
+  /** v6 新增：觸發當時的規則快照；舊紀錄與舊版後端沒有或是 null */
+  ruleName?: string | null;
+  ruleScope?: 'STOCK' | 'MARKET' | null;
+  ruleMarket?: 'TW' | 'US' | null;
+  ruleCode?: string | null;
 }
 
 export interface TelegramStatus {

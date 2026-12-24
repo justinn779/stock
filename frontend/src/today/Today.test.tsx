@@ -124,6 +124,16 @@ describe('今天觸發的通知', () => {
     expect(go).toHaveBeenCalledWith(true);
   });
 
+  it('規則刪光了，今天有觸發紀錄照樣顯示（已刪除的規則）；沒有紀錄才引導建立', async () => {
+    vi.mocked(fetchSmartOrderRules).mockResolvedValue([]);
+    const at = new Date(Date.now() - 5000).toISOString();
+    vi.mocked(fetchSmartOrderTriggers).mockResolvedValue([{ ...trig(9, at, 'SENT'), ruleName: null, ruleScope: null, ruleMarket: null, ruleCode: null }]);
+    wrap(<TodayAlerts onGoAlerts={vi.fn()} />);
+    const list = await screen.findByRole('list');
+    expect(within(list).getByText('已刪除的規則')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '建立一條' })).not.toBeInTheDocument();
+  });
+
   it('有規則但今天沒觸發', async () => {
     vi.mocked(fetchSmartOrderTriggers).mockResolvedValue([trig(1, '2020-01-02T10:00:00+08:00', 'SENT')]);
     wrap(<TodayAlerts onGoAlerts={vi.fn()} />);

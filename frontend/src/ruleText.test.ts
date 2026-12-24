@@ -24,11 +24,40 @@ describe('plainCondition（白話條件）', () => {
     [c('RSI14', 'LTE', '30'), 'RSI 在 30 以下（過冷）'],
   ])('%j → %s', (cond, text) => expect(plainCondition(cond, CAT)).toBe(text));
 
-  it('其他：目錄 label 去掉前綴＋運算子', () => {
-    expect(plainCondition(c('PRICE_LAST', 'GTE', '2200'), CAT)).toBe('目前成交價達 2200 以上');
-    expect(plainCondition(c('PRICE_VS_MA20', 'GT', '5'), CAT)).toBe('目前價 - MA20 高於 5');
-    expect(plainCondition(c('PRICE_LAST', 'LT', '10'), CAT)).toBe('目前成交價低於 10');
-    expect(plainCondition(c('PRICE_LAST', 'EQ', '10'), CAT)).toBe('目前成交價等於 10');
+  it('價格：目前價', () => {
+    expect(plainCondition(c('PRICE_LAST', 'GTE', '2200'), CAT)).toBe('目前價達 2200 元以上');
+    expect(plainCondition(c('PRICE_LAST', 'LT', '10'), CAT)).toBe('目前價低於 10 元');
+    expect(plainCondition(c('PRICE_LAST', 'EQ', '10'), CAT)).toBe('目前價等於 10 元');
+  });
+  it.each([
+    // 正數、負數、0、小數；高於／低於／達／在以下／等於
+    [c('PRICE_VS_MA20', 'GT', '5'), '目前價比 20 日均線高 5 元以上'],
+    [c('PRICE_VS_MA20', 'GTE', '2.5'), '目前價比 20 日均線高 2.5 元以上'],
+    [c('PRICE_VS_MA20', 'GT', '-100000'), '目前價沒有比 20 日均線低超過 100000 元'],
+    [c('PRICE_VS_MA20', 'GTE', '-3'), '目前價沒有比 20 日均線低超過 3 元'],
+    [c('PRICE_VS_MA20', 'LT', '-5'), '目前價比 20 日均線低 5 元以上'],
+    [c('PRICE_VS_MA20', 'LTE', '-0.5'), '目前價比 20 日均線低 0.5 元以上'],
+    [c('PRICE_VS_MA20', 'LT', '4'), '目前價沒有比 20 日均線高超過 4 元'],
+    [c('PRICE_VS_MA5', 'EQ', '0'), '目前價剛好等於 5 日均線'],
+    [c('PRICE_VS_MA10', 'EQ', '3'), '目前價比 10 日均線高剛好 3 元'],
+    [c('PRICE_VS_MA10', 'EQ', '-3'), '目前價比 10 日均線低剛好 3 元'],
+    [c('BOLL_UPPER_DIFF', 'GT', '2'), '目前價比布林上緣高 2 元以上'],
+    [c('BOLL_LOWER_DIFF', 'LT', '-1'), '目前價比布林下緣低 1 元以上'],
+    [c('BOLL_LOWER_DIFF', 'GT', '0'), '目前價站上布林下緣'],
+    [c('INDEX_VS_MA_YEAR', 'LT', '-200'), '加權指數比年線低 200 點以上'],
+    [c('INDEX_VS_MA_MONTH', 'GT', '0'), '加權指數站上月線'],
+    [c('PRICE_CHANGE_PCT', 'GT', '5'), '今日漲幅超過 5%'],
+    [c('PRICE_CHANGE_PCT', 'LT', '-2.5'), '今日跌幅超過 2.5%'],
+    [c('PRICE_CHANGE_PCT', 'GTE', '-1'), '今日漲跌幅達 -1% 以上'],
+    [c('VOLUME_RATIO', 'GTE', '2'), '成交量達近 20 日均量的 2 倍以上'],
+    [c('RSI14', 'GTE', '55'), 'RSI 達 55 以上'],
+  ])('範本以外的數值也用白話：%j → %s', (cond, text) => {
+    const out = plainCondition(cond, CAT);
+    expect(out).toBe(text);
+    expect(out).not.toMatch(/目前價 - |MA20 高於|- 布林/);
+  });
+  it('目錄 label 去掉前綴＋運算子（沒有專用白話的指標）', () => {
+    expect(plainCondition(c('MACD_HIST', 'GT', '0'), [...CAT, { key: 'MACD_HIST', label: '技術：MACD 柱狀圖', timing: 'INTRADAY', scope: 'STOCK', valueType: 'NUMBER' }])).toBe('MACD 柱狀圖高於 0');
   });
   it('目錄裡找不到的代碼', () => expect(plainCondition(c('NOPE', 'GT', '1'), CAT)).toBe('未知條件'));
   it('多個條件依 AND／OR 接起來', () => {

@@ -39,25 +39,26 @@ export function TodayAlerts({ onGoAlerts }: Props) {
       </p>
     );
   } else if (!data) body = <SkeletonLines count={2} />;
-  else if (data.rules.length === 0) {
-    body = (
-      <p className="empty">
-        還沒有條件通知，
-        <button type="button" className="link-button" onClick={() => onGoAlerts(true)}>
-          建立一條
-        </button>
-      </p>
-    );
-  } else {
+  else {
     const today = taipeiDate(new Date());
     const hits = data.triggers
       .filter((t) => (t.notifyStatus === 'SENT' || t.notifyStatus === 'FAILED') && taipeiDate(t.triggeredAt) === today)
       .sort((a, b) => b.triggeredAt.localeCompare(a.triggeredAt))
       .slice(0, 5);
-    body =
-      hits.length === 0 ? (
-        <p className="empty">今天還沒有條件成立。</p>
-      ) : (
+    // 今天有紀錄就顯示（規則被刪光也一樣）；沒有規則、今天也沒有紀錄才引導建立
+    if (hits.length === 0 && data.rules.length === 0) {
+      body = (
+        <p className="empty">
+          還沒有條件通知，
+          <button type="button" className="link-button" onClick={() => onGoAlerts(true)}>
+            建立一條
+          </button>
+        </p>
+      );
+    } else if (hits.length === 0) {
+      body = <p className="empty">今天還沒有條件成立。</p>;
+    } else {
+      body = (
         <ul className="today-alert-list">
           {hits.map((t) => {
             const v = triggerView(t, data.rules, data.catalog);
@@ -74,6 +75,7 @@ export function TodayAlerts({ onGoAlerts }: Props) {
           })}
         </ul>
       );
+    }
   }
 
   return (

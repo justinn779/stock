@@ -32,6 +32,9 @@ interface Props {
 
 type EditState = 'none' | 'new' | number;
 
+/** 006 的設計：新規則要等收盤判斷後上膛，所以最快下一個交易日盤中才開始檢查。 */
+export const NEW_RULE_NOTE = '新規則從下一個交易日盤中開始檢查。';
+
 export function SmartOrderPanel({ trackedSymbols, showToast, openNew = 0 }: Props) {
   const [catalog, setCatalog] = useState<IndicatorCatalogEntry[]>([]);
   const [rules, setRules] = useState<SmartOrderRule[]>([]);
@@ -96,7 +99,7 @@ export function SmartOrderPanel({ trackedSymbols, showToast, openNew = 0 }: Prop
       if (editing === 'new') {
         await createSmartOrderRule(input);
         const untracked = input.scope === 'STOCK' && input.code && !trackedSymbols.some((s) => s.code.toUpperCase() === input.code?.toUpperCase());
-        showToast(`已新增規則「${input.name}」${untracked ? '。這檔不在自選股，條件照常檢查' : ''}`);
+        showToast(`已新增規則「${input.name}」。${NEW_RULE_NOTE}${untracked ? '這檔不在自選股，條件照常檢查。' : ''}`);
       } else if (typeof editing === 'number') {
         await updateSmartOrderRule(editing, input);
         showToast(`已更新規則「${input.name}」`);
@@ -441,6 +444,11 @@ function RuleForm({
         onChange={setIntradayConditions}
       />
 
+      {!initial && (
+        <p className="smart-order-plain" data-testid="new-rule-note">
+          {NEW_RULE_NOTE}
+        </p>
+      )}
       {(eodConditions.length > 0 || intradayConditions.length > 0) && (
         <p className="smart-order-plain" data-testid="rule-plain">
           白話：{describeRule({ eodConditions, intradayConditions, conditionLogic }, catalog)}

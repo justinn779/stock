@@ -60,6 +60,7 @@ describe('SmartOrderPanel', () => {
     await screen.findByText('目前沒有任何條件通知規則，點上面「新增規則」開始設定');
 
     await user.click(screen.getByRole('button', { name: /新增規則/ }));
+    expect(screen.getByTestId('new-rule-note')).toHaveTextContent('新規則從下一個交易日盤中開始檢查');
     await user.type(screen.getByPlaceholderText('例如：台積電融資過熱'), '測試規則');
     await user.type(screen.getByLabelText('搜尋個股'), '2330');
     await user.click(await screen.findByRole('button', { name: /2330.*台積電/ }));
@@ -68,7 +69,7 @@ describe('SmartOrderPanel', () => {
     expect(mockedCreateSmartOrderRule).toHaveBeenCalledWith(
       expect.objectContaining({ name: '測試規則', code: '2330' }),
     );
-    expect(showToast).toHaveBeenCalledWith('已新增規則「測試規則」。這檔不在自選股，條件照常檢查');
+    expect(showToast).toHaveBeenCalledWith('已新增規則「測試規則」。新規則從下一個交易日盤中開始檢查。這檔不在自選股，條件照常檢查。');
   });
 
   const CATALOG = [

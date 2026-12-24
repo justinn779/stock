@@ -2,12 +2,6 @@ import type { IndicatorCatalogEntry, SmartOrderCondition, SmartOrderRule, SmartO
 
 /** 條件通知的白話顯示（規則清單、通知紀錄、首頁共用）。 */
 
-const MA_LABEL: Record<string, string> = { PRICE_VS_MA5: '5', PRICE_VS_MA10: '10', PRICE_VS_MA20: '20' };
-
-function isZero(v: string): boolean {
-  return v.trim() !== '' && Number(v) === 0;
-}
-
 function num(v: string): number | null {
   const n = Number(v);
   return v.trim() !== '' && Number.isFinite(n) ? n : null;
@@ -26,24 +20,67 @@ const OP_TEXT: Record<SmartOrderCondition['operator'], (v: string) => string> = 
   EQ: (v) => `等於 ${v}`,
 };
 
+/** 「目前價 − 參考線」類指標：參考線的白話名稱。 */
+const DIFF_REF: Record<string, { subject: string; ref: string; unit: string }> = {
+  PRICE_VS_MA5: { subject: '目前價', ref: ' 5 日均線', unit: '元' },
+  PRICE_VS_MA10: { subject: '目前價', ref: ' 10 日均線', unit: '元' },
+  PRICE_VS_MA20: { subject: '目前價', ref: ' 20 日均線', unit: '元' },
+  BOLL_UPPER_DIFF: { subject: '目前價', ref: '布林上緣', unit: '元' },
+  BOLL_LOWER_DIFF: { subject: '目前價', ref: '布林下緣', unit: '元' },
+  INDEX_VS_MA_MONTH: { subject: '加權指數', ref: '月線', unit: '點' },
+  INDEX_VS_MA_QUARTER: { subject: '加權指數', ref: '季線', unit: '點' },
+  INDEX_VS_MA_YEAR: { subject: '加權指數', ref: '年線', unit: '點' },
+};
+
+/** 差值類條件的白話：正數、負數、0 都說成「高／低多少」或「站上／跌破」。 */
+function plainDiff(key: string, op: SmartOrderCondition['operator'], n: number): string | null {
+  const d = DIFF_REF[key];
+  if (!d) return null;
+  const { subject, ref, unit } = d;
+  const abs = Math.abs(n);
+  if (op === 'EQ') {
+    if (n === 0) return `${subject}剛好等於${ref}`;
+    return `${subject}比${ref}${n > 0 ? '高' : '低'}剛好 ${abs} ${unit}`;
+  }
+  const up = op === 'GT' || op === 'GTE';
+  if (n === 0 && key === 'BOLL_UPPER_DIFF' && up) return '目前價突破布林上緣';
+  if (up) {
+    if (n === 0) return `${subject}站上${ref}`;
+    if (n > 0) return `${subject}比${ref}高 ${abs} ${unit}以上`;
+    return `${subject}沒有比${ref}低超過 ${abs} ${unit}`;
+  }
+  if (n === 0) return `${subject}跌破${ref}`;
+  if (n < 0) return `${subject}比${ref}低 ${abs} ${unit}以上`;
+  return `${subject}沒有比${ref}高超過 ${n} ${unit}`;
+}
+
 export function plainCondition(c: SmartOrderCondition, catalog: IndicatorCatalogEntry[] = []): string {
   const { indicatorKey: key, operator: op, value } = c;
   const n = num(value);
 
-  const ma = MA_LABEL[key];
-  if (ma && isZero(value)) {
-    if (op === 'LT' || op === 'LTE') return `目前價跌破 ${ma} 日均線`;
-    if (op === 'GT' || op === 'GTE') return `目前價站上 ${ma} 日均線`;
-  }
-  if (key === 'BOLL_UPPER_DIFF' && isZero(value) && (op === 'GT' || op === 'GTE')) return '目前價突破布林上緣';
-  if (key === 'BOLL_LOWER_DIFF' && isZero(value) && (op === 'LT' || op === 'LTE')) return '目前價跌破布林下緣';
-  if (key === 'PRICE_CHANGE_PCT' && n !== null) {
-    if (op === 'GTE' && n > 0) return `今日漲幅達 ${n}% 以上`;
-    if (op === 'LTE' && n < 0) return `今日跌幅達 ${Math.abs(n)}% 以上`;
-  }
-  if (key === 'RSI14' && n !== null) {
-    if (op === 'GTE') return `RSI 達 ${n} 以上${n === 70 ? '（過熱）' : ''}`;
-    if (op === 'LTE') return `RSI 在 ${n} 以下${n === 30 ? '（過冷）' : ''}`;
+  if (n !== null) {
+    const diff = plainDiff(key, op, n);
+    if (diff) return diff;
+    if (key === 'PRICE_CHANGE_PCT') {
+      if (op === 'GTE' && n > 0) return `今日漲幅達 ${n}% 以上`;
+      if (op === 'LTE' && n < 0) return `今日跌幅達 ${Math.abs(n)}% 以上`;
+      if (op === 'GT' && n >= 0) return `今日漲幅超過 ${n}%`;
+      if (op === 'LT' && n <= 0) return `今日跌幅超過 ${Math.abs(n)}%`;
+      const t = { GT: `高於 ${n}%`, GTE: `達 ${n}% 以上`, LT: `低於 ${n}%`, LTE: `在 ${n}% 以下`, EQ: `等於 ${n}%` };
+      return `今日漲跌幅${t[op]}`;
+    }
+    if (key === 'RSI14') {
+      if (op === 'GTE') return `RSI 達 ${n} 以上${n === 70 ? '（過熱）' : ''}`;
+      if (op === 'LTE') return `RSI 在 ${n} 以下${n === 30 ? '（過冷）' : ''}`;
+    }
+    if (key === 'PRICE_LAST') {
+      const t = { GT: `高於 ${n} 元`, GTE: `達 ${n} 元以上`, LT: `低於 ${n} 元`, LTE: `在 ${n} 元以下`, EQ: `等於 ${n} 元` };
+      return `目前價${t[op]}`;
+    }
+    if (key === 'VOLUME_RATIO') {
+      if (op === 'GTE' || op === 'GT') return `成交量${op === 'GT' ? '超過' : '達'}近 20 日均量的 ${n} 倍${op === 'GT' ? '' : '以上'}`;
+      if (op === 'LTE' || op === 'LT') return `成交量${op === 'LT' ? '不到' : '在'}近 20 日均量的 ${n} 倍${op === 'LT' ? '' : '以下'}`;
+    }
   }
 
   const entry = catalog.find((x) => x.key === key);

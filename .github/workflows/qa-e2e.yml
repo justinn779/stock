@@ -14,8 +14,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: qa-e2e-${{ github.ref }}
-  cancel-in-progress: true
+  # 試做期間：每個 commit 各跑各的，新 push 不取消還在跑的（之後改回 group 用 ref、cancel-in-progress: true）
+  group: qa-e2e-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   e2e:
@@ -44,13 +45,14 @@ jobs:
         with:
           path: stock
 
-      # 後端用同名分支，沒有就用 main（stock-backend 是公開 repo）
+      # 後端 repo 是「這個 repo 的名稱-backend」（改名前 stock-backend，011 改名後 stock-screener-backend），
+      # 用同名分支，沒有就用 main（公開 repo）
       - name: 選後端分支
         id: backend
         shell: bash
         run: |
           BRANCH="${{ github.head_ref || github.ref_name }}"
-          if git ls-remote --exit-code --heads https://github.com/justinn779/stock-backend.git "$BRANCH" > /dev/null; then
+          if git ls-remote --exit-code --heads https://github.com/${{ github.repository }}-backend.git "$BRANCH" > /dev/null; then
             echo "ref=$BRANCH" >> "$GITHUB_OUTPUT"
           else
             echo "ref=main" >> "$GITHUB_OUTPUT"
@@ -58,7 +60,7 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          repository: justinn779/stock-backend
+          repository: ${{ github.repository }}-backend
           ref: ${{ steps.backend.outputs.ref }}
           path: stock-backend
 

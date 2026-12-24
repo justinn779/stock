@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -79,9 +80,11 @@ test('準備：環境、資料、規則', async () => {
 test('A1、A3 週一 09:05 開盤：沒有網頁也會抓報價並通知；不在自選股的股票也會抓', async () => {
   await setModes(ALL_OK);
   await setBodies(tw('09:04:50'));
+  // 先停掉舊的 app、清除請求紀錄再重啟：環境啟動快時（GitHub Actions）第一輪在重啟後馬上就抓完，規則成立後不會再抓
+  execFileSync('docker', ['stop', 'stock-qa-app-1'], { stdio: 'ignore', timeout: 60_000 });
+  await clearRequests();
   await restart(`${MONDAY}T09:05:00`);
   const ready = Date.now();
-  await clearRequests();
   // 不呼叫 /api/quotes、不開網頁，只靠排程
   for (const name of ['盤中價格', '不在自選股', '所有盤中條件']) {
     await expect.poll(async () => (await sent(name)).length, { timeout: 300_000, intervals: [3_000], message: `${name} 5 分鐘內通知` }).toBe(1);
@@ -93,9 +96,8 @@ test('A1、A3 週一 09:05 開盤：沒有網頁也會抓報價並通知；不�
   expect(minutes(check.checkedAt, check.quoteTs!), '判斷用的報價時間在 5 分鐘內').toBeLessThanOrEqual(5);
   expect(r.get('盤中價格')!.armedToday, '週五收盤後武裝，週一要檢查').toBe(true);
   expect(r.get('不在自選股')!.lastCheck).toMatchObject({ stage: 'INTRADAY', result: 'MET', price: 30.5 });
-  // 第一輪可能在 clearRequests 之前就抓完（環境啟動快時，例如 GitHub Actions），所以等到下一輪（每 30 秒）
-  await expect.poll(async () => (await requests()).some((q) => q.source === 'FUGLE' && q.codes.includes('1101')),
-    { timeout: 45_000, intervals: [2_000], message: '規則的股票不在自選股也要抓' }).toBe(true);
+  const fetched = await requests();
+  expect(fetched.some((q) => q.source === 'FUGLE' && q.codes.includes('1101')), '規則的股票不在自選股也要抓').toBe(true);
   expect(sql(`SELECT count(*) FROM smart_order_trigger_log WHERE notify_status = 'SENT' AND stage = 'INTRADAY'`)).toBe('3');
   const text = (await sent('盤中價格'))[0];
   note('盤中通知', text);

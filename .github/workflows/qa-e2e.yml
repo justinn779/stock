@@ -33,6 +33,8 @@ jobs:
           - { suite: mystrategy-ui, config: playwright.mystrategy-ui.config.ts } # 007-2、007-3
           - { suite: usability, config: playwright.usability.config.ts }    # 008
           - { suite: ui, config: playwright.ui.config.ts, prestart: true }  # 005：測試不自己起環境，先用固定資料起一個
+          - { suite: quotes, config: playwright.quotes.config.ts }          # 010 洗價
+          - { suite: slow, config: playwright.slow.config.ts, jq: true }    # 010 來源慢、run-job.sh
     env:
       QA_ID: ci
       # 測試程式有不帶時區的時間字串（台北時間），runner 預設是 UTC
@@ -109,6 +111,11 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
+      # run-job.sh 要 bash、curl、jq：用官方 alpine 現建，不拉大型映像檔
+      - name: 建 jq 映像檔
+        if: matrix.jq
+        run: printf 'FROM alpine:3.20\nRUN apk add --no-cache bash curl jq\n' | docker build -q -t qa-jq -
+
       - name: 先起固定資料環境
         if: matrix.prestart
         shell: pwsh
@@ -119,6 +126,7 @@ jobs:
         env:
           STOCK_BACKEND_DIR: ${{ github.workspace }}/stock-backend
           QA_SHA256: ${{ steps.jar.outputs.sha }}
+          QA_JQ_IMAGE: qa-jq
         run: npx playwright test -c ${{ matrix.config }} --reporter=list
 
       - name: 後端 log

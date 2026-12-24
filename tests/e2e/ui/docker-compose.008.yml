@@ -1,0 +1,5 @@
+# 疊在 stock-backend 的 docker-compose.qa.yml 上（真實資料模式）：008 的 A6、A7 要盤中的條件檢查，所以打開排程。
+services:
+  app:
+    environment:
+      STOCKWASH_SCHEDULER_ENABLED: "true"

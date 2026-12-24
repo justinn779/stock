@@ -79,7 +79,8 @@ test('A1 主分頁與子分頁；切換後表單內容還在、走勢圖正常',
   await mainTab(page, '個股');
   await expect(page.locator('.layout-left')).toBeVisible(); // 自選股
   await expect(page.locator('.standard-score-panel')).toBeVisible();
-  await expect(page.getByRole('heading', { name: /總體經濟/ })).toBeVisible();
+  // 008 A2：總經移到總覽（「大盤與總經」按「看更多」），個股頁不再顯示
+  await expect(page.getByRole('heading', { name: /總體經濟/ })).toHaveCount(0);
   await expect(page.locator('.screener-panel')).toHaveCount(0);
   await expect(page.locator('.smart-order-panel')).toHaveCount(0);
   const before = await chartWidth(page);
@@ -227,13 +228,13 @@ test('A3、A4、A7 今日清單：警示、理由收合、加自選、查看、�
     await page.screenshot({ path: test.info().outputPath(`a3-today-${width}.png`), fullPage: true });
     if (width === 375) break; // 加入的動作只做一次（會寫入資料庫）
 
-    // A4：已在自選的顯示「查看」
-    const tracked = panel.getByRole('button', { name: /2603/ });
-    await expect(tracked).toContainText('查看');
+    // A4：已在自選的顯示「查看」。008：整張卡片（.screener-open）開個股，「加自選／查看」是另一個按鈕（.screener-pick-action）
+    const pick = (code: string) => card(code).locator('button.screener-pick-action');
+    await expect(pick('2603')).toContainText('查看');
     // 加入成功：留在清單，變「查看」
     const rows = page.locator('.watchlist-row');
     const count = await rows.count();
-    const add = panel.getByRole('button', { name: /3008/ });
+    const add = pick('3008');
     await expect(add).toContainText('加自選');
     await add.click();
     await expect(add).toContainText('查看');
@@ -241,7 +242,7 @@ test('A3、A4、A7 今日清單：警示、理由收合、加自選、查看、�
     await expect(tabs(page).getByRole('tab', { name: '每日選股' })).toHaveAttribute('aria-selected', 'true');
     await expect(rows).toHaveCount(count + 1);
     // 加入失敗：顯示錯誤，沒有成功提示，按鈕不變
-    const fail = panel.getByRole('button', { name: /1216/ });
+    const fail = pick('1216');
     await fail.click();
     await expect(page.locator('.error-banner')).toBeVisible();
     await expect(fail).toContainText('加自選');
@@ -251,7 +252,7 @@ test('A3、A4、A7 今日清單：警示、理由收合、加自選、查看、�
     // 查看 → 個股頁並選到該檔
     for (const code of ['3008', '2603']) {
       await mainTab(page, '每日選股');
-      await panel.getByRole('button', { name: new RegExp(code) }).click();
+      await pick(code).click();
       await expect(tabs(page).getByRole('tab', { name: '個股' })).toHaveAttribute('aria-selected', 'true');
       await expect(page.locator('.stock-header-code')).toHaveText(code);
       await expect(page.locator('.watchlist-row', { hasText: code }).locator('.watchlist-row-main')).toHaveAttribute('aria-current', 'true');

@@ -351,7 +351,7 @@ function App() {
   return (
     <div className="dashboard">
       <header className="dashboard-header">
-        <h1>台美股儀表板</h1>
+        <h1>選股儀表板</h1>
         <GlobalSearch
           twReference={TW_REFERENCE}
           usReference={US_REFERENCE}

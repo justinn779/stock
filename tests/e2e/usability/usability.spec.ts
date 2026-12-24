@@ -323,7 +323,7 @@ test('A2 個股頁不顯示總經；首頁「大盤與總經」按「看更多�
   await mainTab(page, '個股');
   const stock = page.getByRole('tabpanel', { name: '個股' });
   await expect(stock.locator('.standard-score-panel')).toBeVisible();
-  for (const b of await stock.locator('main button[aria-expanded="false"]').all()) await b.click().catch(() => {});
+  for (const b of await stock.locator('main button[aria-expanded="false"]:visible').all()) await b.click({ timeout: 5_000 }).catch(() => {});
   await expect(stock.getByRole('heading', { name: /總體經濟/ })).toHaveCount(0);
   await expect(stock).not.toContainText('景氣對策信號');
 });
@@ -437,7 +437,8 @@ test('A5 五個範本：帶入白話、存檔內容和手動選同樣條件完�
     form = await newForm(page);
     await form.getByPlaceholder('例如：台積電融資過熱').fill(`手動${t.name}`);
     await form.getByLabel('條件合併方式').selectOption(t.logic);
-    const group = form.locator('.smart-order-condition-group', { hasText: '盤中條件' });
+    // 盤後的標題也含「盤中條件」字樣：用標題開頭比對
+    const group = form.locator('.smart-order-condition-group').filter({ has: page.locator('.smart-order-condition-group-title', { hasText: /^盤中條件/ }) });
     for (const [i, c] of t.intraday.entries()) {
       await group.getByRole('button', { name: '新增條件' }).click();
       const row = group.locator('.smart-order-condition-row').nth(i);
@@ -487,7 +488,8 @@ test('A8 375px：自選股預設收合；點股票後收合並捲到個股內容
   await expect(page.locator('.stock-header-code')).toHaveText('2317');
   await expect.poll(async () => Math.round((await page.locator('#stock-content').boundingBox())!.y), { message: '捲到個股內容頂端' }).toBeLessThanOrEqual(10);
   expect(Math.round((await page.locator('#stock-content').boundingBox())!.y)).toBeGreaterThanOrEqual(-10);
-  await expect(toggle, 'front.md FE9：點股票後收合').toHaveAttribute('aria-expanded', 'false');
+  // spec F4-1 只寫捲到個股內容；收合是 front.md FE9 才有，PM 判斷前先用 soft
+  await expect.soft(toggle, 'front.md FE9：點股票後收合').toHaveAttribute('aria-expanded', 'false');
   await shot(page, 'a8-after-pick-375');
 });
 

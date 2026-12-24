@@ -99,7 +99,7 @@ test('冒煙：首頁（沒有範本）→ 建立策略 → 試算 → 儲存 �
   await expect(tabs(page).getByRole('tab', { name: '總覽' })).toHaveAttribute('aria-selected', 'true');
   const picks = (await api<Picks>('POST', '/api/my-strategy/picks', { strategy: options.defaults.strategy })).body;
   note('今天的選股', `資料日 ${picks.dataDate}，符合資格 ${picks.eligibleCount}；偏多 ${picks.long.map((p) => p.code).join('、') || '0 檔'}`);
-  const region = home.getByRole('region', { name: '今天的選股' });
+  const region = home.getByRole('region', { name: '今天的選股', exact: true });
   await expect(region.locator('.screener-meta')).toContainText(`資料日期 ${picks.dataDate}`);
   await expect(region).toContainText(PICKS_NOTE);
   const cards = region.getByRole('region', { name: '偏多選股' }).locator('.screener-card');

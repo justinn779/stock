@@ -3,6 +3,7 @@ import { useColorConvention } from '../hooks/useColorConvention';
 import { DIMENSION_LABEL } from '../dimensionLabels';
 import type { StandardScore } from '../types';
 import { BarsIcon, LinkIcon, ShuffleIcon, TrendIcon } from './Icons';
+import { GlossaryText, Term } from './Glossary';
 import { SkeletonLines } from './Skeleton';
 import { FreshnessNote, type SectionStatus } from './FreshnessNote';
 
@@ -47,7 +48,7 @@ export function ScorePanel({ score, loading, status }: Props) {
   return (
     <div className="panel standard-score-panel">
       <h2>
-        本檔評分
+        <Term term="本檔評分" />
         <FreshnessNote status={status} />
         <button type="button" className="link-button" onClick={() => setShowMethod((v) => !v)}>
           計算方式
@@ -104,7 +105,9 @@ export function ScorePanel({ score, loading, status }: Props) {
                 </span>
               </div>
               <DimensionBar value={d.score} colors={colors} />
-              <p className="score-dimension-rationale">{d.rationale}</p>
+              <p className="score-dimension-rationale">
+                <GlossaryText text={d.rationale} />
+              </p>
             </div>
           );
         })}

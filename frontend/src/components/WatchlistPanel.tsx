@@ -25,6 +25,16 @@ interface Props {
   loading: boolean;
 }
 
+function isMobileViewport(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 767px)').matches;
+}
+
+/** 手機上點了股票，捲到個股內容（整頁由上往下排，內容在清單下面） */
+function scrollToStockContent() {
+  if (!isMobileViewport()) return;
+  requestAnimationFrame(() => document.getElementById('stock-content')?.scrollIntoView?.({ block: 'start' }));
+}
+
 const POPULAR_TW = ['2330', '2317', '0050'];
 const POPULAR_US = ['AAPL', 'TSLA', 'NVDA'];
 
@@ -43,7 +53,8 @@ export function WatchlistPanel({
 }: Props) {
   const [filter, setFilter] = useState<MarketFilter>('ALL');
   const [seriesByCode, setSeriesByCode] = useState<Record<string, number[]>>({});
-  const [collapsed, setCollapsed] = useState(false);
+  // 手機（< 768px）預設收合，個股內容才不會被整份自選股推到很下面
+  const [collapsed, setCollapsed] = useState(isMobileViewport);
 
   useEffect(() => {
     let cancelled = false;
@@ -134,7 +145,10 @@ export function WatchlistPanel({
                   quote={quoteView(q, disconnected)}
                   series={series}
                   selected={isSelected}
-                  onSelect={() => onSelect(s.code)}
+                  onSelect={() => {
+                    onSelect(s.code);
+                    scrollToStockContent();
+                  }}
                   onRemove={() => handleRemove(s)}
                   showToast={showToast}
                 />
@@ -186,7 +200,7 @@ function WatchlistRow({
         <span className="watchlist-row-name">
           <span className="symbol-main">{symbol.market === 'TW' ? symbol.code : (symbol.nameZh ?? symbol.code)}</span>
           <span className="symbol-sub">
-            {symbol.market === 'TW' ? symbol.nameZh ?? '' : [symbol.nameEn, symbol.code].filter(Boolean).join(' · ')}
+            {symbol.market === 'TW' ? symbol.nameZh ?? '' : symbol.nameZh ? symbol.code : [symbol.nameEn, symbol.code].filter(Boolean).join(' · ')}
           </span>
         </span>
         <span className="watchlist-row-spark">{series && <Sparkline values={series} />}</span>

@@ -4,6 +4,8 @@ import { useColorConvention } from '../hooks/useColorConvention';
 import { DIRECTION_LABEL, EXCHANGE_LABEL, formatPrice, formatScore, formatTargetPct, isStale } from '../screenerFormat';
 import type { ScreenerDirection, ScreenerSignal, SignalList, SymbolRef, TrackedSymbol } from '../types';
 import { ChevronIcon } from './Icons';
+import { Term } from './Glossary';
+import type { ViewExtra } from '../types';
 import { SkeletonLines } from './Skeleton';
 
 interface Props {
@@ -12,7 +14,7 @@ interface Props {
   failed: boolean;
   onRetry: () => void;
   trackedSymbols: TrackedSymbol[];
-  onSelect: (code: string) => void;
+  onSelect: (code: string, extra?: ViewExtra) => void;
   onAdd: (market: 'TW' | 'US', entry: SymbolRef) => unknown;
 }
 
@@ -33,9 +35,12 @@ export function ScreenerSignals({ signals, loading, failed, onRetry, trackedSymb
 
   const tracked = new Set(trackedSymbols.filter((s) => s.market === 'TW').map((s) => s.code));
 
+  /** 點卡片：直接看這一檔，不加自選 */
+  const open = (signal: ScreenerSignal) => onSelect(signal.code, { market: signal.market, nameZh: signal.name });
+
   const pick = async (signal: ScreenerSignal) => {
     if (tracked.has(signal.code)) {
-      onSelect(signal.code);
+      open(signal);
       return;
     }
     setAddingCode(signal.code);
@@ -91,8 +96,8 @@ export function ScreenerSignals({ signals, loading, failed, onRetry, trackedSymb
             </p>
           )}
           <div className="screener-columns">
-            <SignalColumn direction="LONG" items={signals.long} tracked={tracked} addingCode={addingCode} onPick={pick} />
-            <SignalColumn direction="SHORT" items={signals.short} tracked={tracked} addingCode={addingCode} onPick={pick} />
+            <SignalColumn direction="LONG" items={signals.long} tracked={tracked} addingCode={addingCode} onPick={pick} onOpen={open} />
+            <SignalColumn direction="SHORT" items={signals.short} tracked={tracked} addingCode={addingCode} onPick={pick} onOpen={open} />
           </div>
         </>
       )}
@@ -108,9 +113,10 @@ interface ColumnProps {
   tracked: Set<string>;
   addingCode: string | null;
   onPick: (signal: ScreenerSignal) => void;
+  onOpen: (signal: ScreenerSignal) => void;
 }
 
-function SignalColumn({ direction, items, tracked, addingCode, onPick }: ColumnProps) {
+function SignalColumn({ direction, items, tracked, addingCode, onPick, onOpen }: ColumnProps) {
   const { colors } = useColorConvention();
   const [openCode, setOpenCode] = useState<string | null>(null);
   const color = direction === 'LONG' ? colors.up : colors.down;
@@ -123,17 +129,20 @@ function SignalColumn({ direction, items, tracked, addingCode, onPick }: ColumnP
         <p className="empty">今日沒有符合條件的標的</p>
       ) : (
         <ol className="screener-list">
-          {items.map((s) => (
+          {items.map((s, i) => (
             <li key={s.code} className="screener-card">
-              <button type="button" className="screener-pick" onClick={() => onPick(s)} disabled={addingCode !== null}>
-                <span className="screener-rank">{s.rank}</span>
-                <span className="symbol-main">{s.code}</span>
-                <span className="screener-name">{s.name}</span>
-                <span className="result-tag">{EXCHANGE_LABEL[s.exchange] ?? s.exchange}</span>
-                <span className="screener-pick-action">
+              <div className="screener-pick">
+                <button type="button" className="screener-open" onClick={() => onOpen(s)} aria-label={`查看 ${s.code} ${s.name}`}>
+                  <span className="screener-rank">{s.rank}</span>
+                  <span className="symbol-main">{s.code}</span>
+                  <span className="screener-name">{s.name}</span>
+                  <span className="result-tag">{EXCHANGE_LABEL[s.exchange] ?? s.exchange}</span>
+                </button>
+                {isTied(items, i) && <span className="screener-tie">同分，依中期分數排序</span>}
+                <button type="button" className="screener-pick-action" onClick={() => onPick(s)} disabled={addingCode !== null}>
                   {tracked.has(s.code) ? '查看' : addingCode === s.code ? '加入中…' : '＋ 加自選'}
-                </span>
-              </button>
+                </button>
+              </div>
               <dl className="screener-fields">
                 <div>
                   <dt>收盤價</dt>
@@ -146,7 +155,9 @@ function SignalColumn({ direction, items, tracked, addingCode, onPick }: ColumnP
                   </dd>
                 </div>
                 <div>
-                  <dt>目標幅度</dt>
+                  <dt>
+                    <Term term="目標幅度" />
+                  </dt>
                   <dd className="tabular-nums">{formatTargetPct(s.expectedMovePct, direction)}</dd>
                 </div>
               </dl>
@@ -174,4 +185,11 @@ function SignalColumn({ direction, items, tracked, addingCode, onPick }: ColumnP
       )}
     </section>
   );
+}
+
+/** 同方向、短期分數四捨五入到 2 位和上一名或下一名相同，就算同分。 */
+export function isTied(items: ScreenerSignal[], i: number): boolean {
+  const r = (n: number) => Number(n.toFixed(2));
+  const cur = r(items[i].shortScore);
+  return (i > 0 && r(items[i - 1].shortScore) === cur) || (i < items.length - 1 && r(items[i + 1].shortScore) === cur);
 }

@@ -1,6 +1,8 @@
 import { useColorConvention } from '../hooks/useColorConvention';
 import { changeColor, quoteView, signed } from '../quoteFormat';
-import type { BacktestResult, QuoteSummary, StandardScore, TrackedSymbol } from '../types';
+import type { QuoteSummary, StandardScore, TrackedSymbol } from '../types';
+import { plainSummary } from '../plainSummary';
+import { Term } from './Glossary';
 import { ArrowDownIcon, ArrowUpIcon, MinusIcon } from './Icons';
 
 interface Props {
@@ -8,20 +10,19 @@ interface Props {
   quote: QuoteSummary | null;
   disconnected?: boolean;
   standardScore: StandardScore | null;
-  backtestResult: BacktestResult | null;
+  /** 這檔不在自選股時顯示「＋加自選」 */
+  onAddToWatchlist?: () => void;
 }
 
 const ACTION_LABEL: Record<string, string> = { BUY: '偏多', SELL: '偏空', HOLD: '中性' };
 
-export function StockHeader({ symbol, quote, disconnected, standardScore, backtestResult }: Props) {
+export function StockHeader({ symbol, quote, disconnected, standardScore, onAddToWatchlist }: Props) {
   const { colors } = useColorConvention();
 
   const { price, change, changePct, warning, longLabel, referenceNote } = quoteView(quote, disconnected);
   const ChangeIcon = change === null || change === 0 ? MinusIcon : change > 0 ? ArrowUpIcon : ArrowDownIcon;
 
   const shortScore = standardScore?.horizons.find((h) => h.horizon === 'SHORT') ?? null;
-  const edge =
-    backtestResult && backtestResult.tradeCount > 0 ? backtestResult.totalReturnPct - backtestResult.buyHoldReturnPct : null;
 
   return (
     <div className="stock-header">
@@ -29,7 +30,15 @@ export function StockHeader({ symbol, quote, disconnected, standardScore, backte
         <span className="market-badge market-badge-inline">{symbol.market}</span>
         <span className="stock-header-code">{symbol.code}</span>
         {symbol.nameZh && <span className="stock-header-sub">{symbol.nameZh}</span>}
+        {onAddToWatchlist && (
+          <button type="button" className="stock-header-add" onClick={onAddToWatchlist}>
+            ＋ 加自選
+          </button>
+        )}
       </div>
+      <p className="stock-plain-summary" data-testid="plain-summary">
+        {plainSummary(shortScore)}
+      </p>
       {(longLabel || referenceNote) && (
         <p className={`stock-header-quote-note ${warning ? 'quote-warning' : ''}`}>
           {longLabel && <span>{longLabel}</span>}
@@ -48,27 +57,11 @@ export function StockHeader({ symbol, quote, disconnected, standardScore, backte
         </div>
         <div className="stock-header-summary-cards">
           <div className="summary-card">
-            <span className="summary-card-label">本檔評分（短期）</span>
+            <span className="summary-card-label">
+              <Term term="本檔評分" />（短期）
+            </span>
             <span className="summary-card-value">
               {shortScore ? `${ACTION_LABEL[shortScore.action] ?? shortScore.action} ${shortScore.score >= 0 ? '+' : ''}${shortScore.score.toFixed(2)}` : '—'}
-            </span>
-          </div>
-          <div className="summary-card">
-            <span className="summary-card-label">均線交叉試算 · {backtestResult?.barCount ?? 0} 日</span>
-            <span className="summary-card-value">
-              {backtestResult && backtestResult.tradeCount > 0 ? (
-                <>
-                  {backtestResult.totalReturnPct >= 0 ? '+' : ''}
-                  {backtestResult.totalReturnPct.toFixed(2)}%
-                  {edge !== null && (
-                    <span style={{ color: edge >= 0 ? colors.up : colors.down, marginLeft: 6 }}>
-                      {edge >= 0 ? '優於' : '落後'}持有 {Math.abs(edge).toFixed(1)}pt
-                    </span>
-                  )}
-                </>
-              ) : (
-                '—'
-              )}
             </span>
           </div>
         </div>

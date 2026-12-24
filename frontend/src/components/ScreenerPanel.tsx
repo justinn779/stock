@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchScreenerSignals } from '../api';
-import type { SignalList, SymbolRef, TrackedSymbol } from '../types';
+import type { SignalList, SymbolRef, TrackedSymbol, ViewExtra } from '../types';
 import { AlertIcon, TrendIcon } from './Icons';
 import { ScreenerPredictions } from './ScreenerPredictions';
 import { ScreenerSignals } from './ScreenerSignals';
@@ -20,7 +20,7 @@ type TabKey = (typeof TABS)[number]['key'];
 interface Props {
   trackedSymbols: TrackedSymbol[];
   /** 「查看」：由 App 切到個股頁並選取該檔 */
-  onSelect: (code: string) => void;
+  onSelect: (code: string, extra?: ViewExtra) => void;
   onAdd: (market: 'TW' | 'US', entry: SymbolRef) => unknown;
 }
 

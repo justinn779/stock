@@ -136,12 +136,12 @@ describe('App 主分頁', () => {
   it('加入自選後留在清單並顯示「查看」；按「查看」切到個股頁並選到該檔', async () => {
     renderApp();
     await userEvent.click(mainTab('每日選股'));
-    await userEvent.click(await screen.findByRole('button', { name: /台積電/ }));
+    await userEvent.click(await screen.findByRole('button', { name: '＋ 加自選' }));
 
     expect(mocked.addSymbol).toHaveBeenCalledWith({ code: '2330', market: 'TW', nameZh: '台積電', nameEn: undefined });
     expect(await screen.findByText('已加入自選股')).toBeInTheDocument();
     expect(mainTab('每日選股')).toHaveAttribute('aria-selected', 'true');
-    const view = await screen.findByRole('button', { name: /台積電.*查看/ });
+    const view = await screen.findByRole('button', { name: '查看' });
 
     await userEvent.click(view);
     expect(mainTab('個股')).toHaveAttribute('aria-selected', 'true');
@@ -153,11 +153,11 @@ describe('App 主分頁', () => {
     mocked.addSymbol.mockRejectedValue(new Error('加入失敗：HTTP 500'));
     renderApp();
     await userEvent.click(mainTab('每日選股'));
-    await userEvent.click(await screen.findByRole('button', { name: /台積電/ }));
+    await userEvent.click(await screen.findByRole('button', { name: '＋ 加自選' }));
 
     expect(await screen.findByText(/加入失敗：HTTP 500/)).toBeInTheDocument();
     expect(screen.queryByText('已加入自選股')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /台積電/ })).toHaveTextContent('加自選');
+    expect(screen.getByRole('button', { name: /加自選/ })).toBeInTheDocument();
   });
 
   it('頁首的搜尋選到已追蹤的標的，會切到個股頁', async () => {
@@ -167,5 +167,45 @@ describe('App 主分頁', () => {
     await userEvent.type(screen.getByLabelText('搜尋代碼或名稱'), '2330');
     await userEvent.click(await screen.findByRole('button', { name: /2330.*台積電/ }));
     expect(mainTab('個股')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('每日選股點卡片直接看個股（不加自選），個股頁有白話結論和「＋ 加自選」', async () => {
+    mocked.fetchStandardScore.mockResolvedValue({
+      code: '2330', market: 'TW',
+      horizons: [{ horizon: 'SHORT', score: -0.5, action: 'SELL', weights: {}, dimensions: [
+        { dimension: 'TECHNICAL', score: 0, rationale: '' }, { dimension: 'CHIP', score: -1, rationale: '' },
+        { dimension: 'FUNDAMENTAL', score: 0, rationale: '' }, { dimension: 'MACRO', score: -1, rationale: '' },
+      ] }],
+    } as never);
+    renderApp();
+    await userEvent.click(mainTab('每日選股'));
+    await userEvent.click(await screen.findByRole('button', { name: /查看 2330/ }));
+    expect(mocked.addSymbol).not.toHaveBeenCalled();
+    expect(mainTab('個股')).toHaveAttribute('aria-selected', 'true');
+    await waitFor(() => expect(mocked.fetchStandardScore).toHaveBeenLastCalledWith('2330', 'TW'));
+    expect(await screen.findByTestId('plain-summary')).toHaveTextContent('短期偏弱：法人偏賣、景氣環境不利');
+    await userEvent.click(screen.getByRole('button', { name: '＋ 加自選' }));
+    expect(mocked.addSymbol).toHaveBeenCalledWith({ code: '2330', market: 'TW', nameZh: '台積電', nameEn: undefined });
+  });
+
+  it('個股頁不再顯示總經，總經在首頁「看更多」', async () => {
+    mocked.fetchMacroHistory.mockResolvedValue([
+      { yearMonth: '202611', leadingIndex: 100, coincidentIndex: 100, laggingIndex: 100, signalScore: 28, signalLight: '紅' },
+    ] as never);
+    renderApp();
+    await userEvent.click(mainTab('個股'));
+    expect(screen.queryByText('總體經濟')).not.toBeInTheDocument();
+    await userEvent.click(mainTab('總覽'));
+    expect(await screen.findByText(/景氣燈號/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '看更多' }));
+    expect(await screen.findByText('總體經濟')).toBeInTheDocument();
+  });
+
+  it('首頁是「今天」：自選股、選股、通知、大盤摘要', async () => {
+    renderApp();
+    expect(await screen.findByRole('region', { name: '自選股今天' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: '今天的選股摘要' })).toHaveTextContent('2330');
+    expect(screen.getByRole('region', { name: '今天觸發的通知' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '大盤與總經' })).toBeInTheDocument();
   });
 });

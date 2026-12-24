@@ -30,7 +30,6 @@ import { AlertIcon, ClockIcon, RefreshIcon } from './components/Icons';
 import { BacktestPanel } from './components/BacktestPanel';
 import { FundamentalChipTabs } from './components/FundamentalChipTabs';
 import { GlobalSearch } from './components/GlobalSearch';
-import { MacroSection } from './components/MacroSection';
 import { MyStrategyPanel, type IncomingEdit } from './myStrategy/MyStrategyPanel';
 import { ScorePanel } from './components/ScorePanel';
 import { ScreenerPanel } from './components/ScreenerPanel';
@@ -61,6 +60,7 @@ import type {
   UsChipMetric,
   UsFundamentalMetric,
   UsMacroIndicator,
+  ViewExtra,
 } from './types';
 
 const TW_REFERENCE: SymbolRef[] = twSymbolsData;
@@ -88,6 +88,8 @@ function App() {
   const [quotes, setQuotes] = useState<QuoteSummary[]>([]);
   const [trackedSymbols, setTrackedSymbols] = useState<TrackedSymbol[]>([]);
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
+  // 從每日選股、首頁直接看一檔不在自選股的股票時，記下它的市場與名稱
+  const [extraSymbol, setExtraSymbol] = useState<TrackedSymbol | null>(null);
   const [history, setHistory] = useState<QuotePoint[]>([]);
   const [quotesLoadedAt, setQuotesLoadedAt] = useState<number | null>(null);
   const [chipHistory, setChipHistory] = useState<ChipMetric[]>([]);
@@ -165,12 +167,13 @@ function App() {
       if (selectedSymbol !== null) setSelectedSymbol(null);
       return;
     }
-    if (!selectedSymbol || !trackedSymbols.some((s) => s.code === selectedSymbol)) {
+    if (!selectedSymbol || (!trackedSymbols.some((s) => s.code === selectedSymbol) && extraSymbol?.code !== selectedSymbol)) {
       setSelectedSymbol(trackedSymbols[0].code);
     }
-  }, [trackedSymbols, selectedSymbol]);
+  }, [trackedSymbols, selectedSymbol, extraSymbol]);
 
-  const selectedMarket = trackedSymbols.find((s) => s.code === selectedSymbol)?.market ?? null;
+  const selectedMarket =
+    trackedSymbols.find((s) => s.code === selectedSymbol)?.market ?? (extraSymbol?.code === selectedSymbol ? extraSymbol.market : null);
 
   useEffect(() => {
     if (!selectedSymbol) {
@@ -271,8 +274,9 @@ function App() {
 
   /** 切到個股頁、選取該檔、捲到頂端（「查看」與頁首搜尋共用）。 */
   const viewStock = useCallback(
-    (code: string) => {
+    (code: string, extra?: ViewExtra) => {
       setSelectedSymbol(code);
+      setExtraSymbol(extra ? { code, market: extra.market, nameZh: extra.nameZh ?? null, nameEn: null } : null);
       selectMainTab('stock');
       window.scrollTo?.({ top: 0 });
     },
@@ -280,6 +284,7 @@ function App() {
   );
 
   /** 從總覽前往「我的策略」，可帶著範本或要編輯的策略 */
+  const [alertsOpenNew, setAlertsOpenNew] = useState(0);
   const [incomingEdit, setIncomingEdit] = useState<IncomingEdit | null>(null);
   const clearIncomingEdit = useCallback(() => setIncomingEdit(null), []);
   const goEditStrategy = useCallback(
@@ -338,7 +343,8 @@ function App() {
 
   const twMarketState = useMemo(() => getTwMarketState(lastUpdated ?? new Date()), [lastUpdated]);
   const usMarketState = useMemo(() => getUsMarketState(lastUpdated ?? new Date()), [lastUpdated]);
-  const selectedTracked = trackedSymbols.find((s) => s.code === selectedSymbol) ?? null;
+  const trackedMatch = trackedSymbols.find((s) => s.code === selectedSymbol) ?? null;
+  const selectedTracked = trackedMatch ?? (extraSymbol?.code === selectedSymbol ? extraSymbol : null);
   const selectedQuote = quotes.find((q) => q.symbol === selectedSymbol) ?? null;
   const quotesDisconnected = useQuoteDisconnected(quotesLoadedAt);
 
@@ -362,8 +368,8 @@ function App() {
             <ClockIcon /> 每 30 秒自動更新
           </span>
           <SettingsPopover />
-          <button type="button" className="refresh-button" onClick={handleRunAll} disabled={busy} title="重新抓取報價與各項資料；不會重跑每日選股">
-            <RefreshIcon size={16} className={busy ? 'spin' : ''} /> 重新抓取資料
+          <button type="button" className="refresh-button is-secondary" aria-label="重新抓取資料" onClick={handleRunAll} disabled={busy} title="報價每 30 秒自動更新，不用常按。這個按鈕會重新抓取報價與各項資料；不會重跑每日選股">
+            <RefreshIcon size={16} className={busy ? 'spin' : ''} /> <span className="refresh-button-text">重新抓取資料</span>
           </button>
         </div>
       </header>
@@ -390,7 +396,24 @@ function App() {
       </nav>
 
       <div className="tab-page" role="tabpanel" aria-label="總覽" hidden={mainTab !== 'overview'}>
-        <OverviewPanel trackedSymbols={trackedSymbols} onSelect={viewStock} onAdd={handleAddFromScreener} onEdit={goEditStrategy} />
+        <OverviewPanel
+          trackedSymbols={trackedSymbols}
+          onSelect={viewStock}
+          onAdd={handleAddFromScreener}
+          onEdit={goEditStrategy}
+          today={{
+            quotes,
+            macroHistory,
+            usMacroHistory,
+            loading: initialLoading,
+            macroStatus: status.macro ?? status.usMacro,
+            onGoScreener: () => selectMainTab('screener'),
+            onGoAlerts: (openNew) => {
+              if (openNew) setAlertsOpenNew((n) => n + 1);
+              selectMainTab('alerts');
+            },
+          }}
+        />
       </div>
 
       <div className="layout" role="tabpanel" aria-label="個股" hidden={mainTab !== 'stock'}>
@@ -410,14 +433,18 @@ function App() {
           />
         </aside>
 
-        <main className="layout-right">
+        <main className="layout-right" id="stock-content">
           {selectedTracked ? (
             <StockHeader
               symbol={selectedTracked}
               quote={selectedQuote}
               disconnected={quotesDisconnected}
               standardScore={standardScore}
-              backtestResult={backtestResult}
+              onAddToWatchlist={
+                trackedMatch
+                  ? undefined
+                  : () => handleAdd(selectedTracked.market, { code: selectedTracked.code, nameZh: selectedTracked.nameZh ?? selectedTracked.code })
+              }
             />
           ) : (
             <div className="panel">
@@ -450,8 +477,6 @@ function App() {
             <BacktestPanel symbol={selectedSymbol} market={selectedMarket} result={backtestResult} loading={initialLoading} status={status.backtest} />
           </div>
 
-          <MacroSection twHistory={macroHistory} usHistory={usMacroHistory} loading={initialLoading} status={status.macro ?? status.usMacro} />
-
           <p className="disclaimer">本頁評分與回測由公開資料自動計算，僅供參考，不構成投資建議。報價可能延遲。</p>
         </main>
       </div>
@@ -468,7 +493,7 @@ function App() {
       )}
       {visitedTabs.has('alerts') && (
         <div className="tab-page" role="tabpanel" aria-label="條件通知" hidden={mainTab !== 'alerts'}>
-          <SmartOrderPanel trackedSymbols={trackedSymbols} showToast={showToast} />
+          <SmartOrderPanel trackedSymbols={trackedSymbols} showToast={showToast} openNew={alertsOpenNew} />
         </div>
       )}
 

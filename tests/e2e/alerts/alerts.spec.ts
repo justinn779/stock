@@ -88,8 +88,9 @@ test('A1、A3 週一 09:05 開盤：沒有網頁也會抓報價並通知；不�
   expect(minutes(check.checkedAt, check.quoteTs!), '判斷用的報價時間在 5 分鐘內').toBeLessThanOrEqual(5);
   expect(r.get('盤中價格')!.armedToday, '週五收盤後武裝，週一要檢查').toBe(true);
   expect(r.get('不在自選股')!.lastCheck).toMatchObject({ stage: 'INTRADAY', result: 'MET', price: 30.5 });
-  const fetched = await requests();
-  expect(fetched.some((q) => q.source === 'FUGLE' && q.codes.includes('1101')), '規則的股票不在自選股也要抓').toBe(true);
+  // 第一輪可能在 clearRequests 之前就抓完（環境啟動快時，例如 GitHub Actions），所以等到下一輪（每 30 秒）
+  await expect.poll(async () => (await requests()).some((q) => q.source === 'FUGLE' && q.codes.includes('1101')),
+    { timeout: 45_000, intervals: [2_000], message: '規則的股票不在自選股也要抓' }).toBe(true);
   expect(sql(`SELECT count(*) FROM smart_order_trigger_log WHERE notify_status = 'SENT' AND stage = 'INTRADAY'`)).toBe('3');
   const text = (await sent('盤中價格'))[0];
   note('盤中通知', text);

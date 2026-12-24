@@ -1,0 +1,109 @@
+# QA 的 e2e 驗收在 GitHub Actions 上跑（試做：先只有 006 alerts）。
+# 只用固定資料與假金鑰（compose 裡的 qa-fake 值），不引用任何 Secret；log 和附件是公開的。
+# 觸發：push 到 chore/qa-ci-pilot，或 PR 加上 qa-run 標籤。不用 workflow_dispatch（agent 不能執行 gh workflow run）。
+name: QA e2e
+
+on:
+  push:
+    branches: [chore/qa-ci-pilot]
+  pull_request:
+    types: [labeled, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  alerts:
+    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'qa-run')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      QA_ID: ci
+      # 測試程式有不帶時區的時間字串（台北時間），runner 預設是 UTC
+      TZ: Asia/Taipei
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: stock
+
+      # 後端用同名分支，沒有就用 main（stock-backend 是公開 repo）
+      - name: 選後端分支
+        id: backend
+        shell: bash
+        run: |
+          BRANCH="${{ github.head_ref || github.ref_name }}"
+          if git ls-remote --exit-code --heads https://github.com/justinn779/stock-backend.git "$BRANCH" > /dev/null; then
+            echo "ref=$BRANCH" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          repository: justinn779/stock-backend
+          ref: ${{ steps.backend.outputs.ref }}
+          path: stock-backend
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: stock-backend/pom.xml
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            stock/frontend/package-lock.json
+            stock/tests/e2e/package-lock.json
+
+      - name: 打包 jar（前端 build 包進 Spring Boot）
+        shell: pwsh
+        run: ./stock-backend/scripts/package.ps1 -Stage jar -Id $env:QA_ID
+
+      - name: jar 的 SHA-256
+        id: jar
+        shell: bash
+        run: |
+          SHA=$(sha256sum "stock-backend/dist/$QA_ID/app.jar" | cut -d' ' -f1)
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "jar SHA-256：$SHA（後端 ${{ steps.backend.outputs.ref }}）" >> "$GITHUB_STEP_SUMMARY"
+          cat "stock-backend/dist/$QA_ID/build-info.json" >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: 安裝 e2e 與瀏覽器
+        working-directory: stock/tests/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: 006 alerts
+        working-directory: stock/tests/e2e
+        env:
+          STOCK_BACKEND_DIR: ${{ github.workspace }}/stock-backend
+          QA_SHA256: ${{ steps.jar.outputs.sha }}
+        run: npx playwright test -c playwright.alerts.config.ts --reporter=list
+
+      - name: 後端 log
+        if: always()
+        run: docker logs stock-qa-app-1 > stock/tests/e2e/test-results/app.log 2>&1 || true
+
+      - name: 上傳結果
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alerts-results
+          path: |
+            stock/tests/e2e/test-results/
+            stock-backend/dist/ci/build-info.json
+          retention-days: 14
+
+      - name: 關閉環境
+        if: always()
+        working-directory: stock-backend
+        run: docker compose -f docker-compose.qa.yml -f docker-compose.qa.fixtures.yml down -v || true

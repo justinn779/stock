@@ -14,6 +14,7 @@
 | QA | 在 Windows 的 Docker 測試環境驗收 | `stock`：`tests/e2e/`；`stock-spec`：`Fix.md`、`qa-report.md`、`evidence/` |
 
 三個 repo 放在同一層目錄：`stock`（這裡，也是團隊的家）、`../stock-backend`、`../stock-spec`。
+本機資料夾沿用舊名；GitHub 上的 repo 名稱是 `stock-screener`、`stock-screener-backend`、`stock-screener-spec`。
 
 ## 流程
 
@@ -66,7 +67,7 @@ Josh 整理 spec.md → PM 檢查、回問 → 【審核① Josh 確認 spec】
 
 ## 專案資訊
 
-個人使用的原型系統：抓台美股報價、多來源洗價，疊加技術／籌碼／基本面／總經四個維度算買賣建議分數，
+**選股儀表板**，個人使用的原型系統：抓台美股報價、多來源洗價，疊加技術／籌碼／基本面／總經四個維度算買賣建議分數，
 並有回測與智慧單 Telegram 通知。現況以專案簡介為準：[前端](docs/frontend-brief.md)、後端 `../stock-backend/docs/backend-brief.md`。[HANDOFF.md](HANDOFF.md) 寫於拆 repo 之前，已過時，只在簡介沒寫到時參考。
 
 - **前端**（`frontend/`）：React 19、TypeScript、Vite 8、Recharts、oxlint。`npm run dev`、`npm run build`、`npm run lint`。

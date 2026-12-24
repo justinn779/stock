@@ -26,8 +26,8 @@ if (Test-Path (Join-Path $claudeBin "claude.exe")) { $env:PATH = "$claudeBin;$en
 function Test-Command([string]$name) { [bool](Get-Command $name -ErrorAction SilentlyContinue) }
 
 Test-Item "Claude Code CLI" (Test-Command "claude") "Agent Teams 只有 CLI 支援，安裝：irm https://claude.ai/install.ps1 | iex"
-Test-Item "stock-backend" (Test-Path (Join-Path $backend "pom.xml")) "git clone https://github.com/justinn779/stock-backend.git `"$backend`""
-Test-Item "stock-spec" (Test-Path (Join-Path $spec "templates")) "git clone https://github.com/justinn779/stock-spec.git `"$spec`""
+Test-Item "stock-backend" (Test-Path (Join-Path $backend "pom.xml")) "git clone https://github.com/justinn779/stock-screener-backend.git `"$backend`""
+Test-Item "stock-spec" (Test-Path (Join-Path $spec "templates")) "git clone https://github.com/justinn779/stock-screener-spec.git `"$spec`""
 Test-Item "GitHub CLI" (Test-Command "gh") "安裝 GitHub CLI 並執行 gh auth login"
 Test-Item "Node.js" (Test-Command "node") "安裝 Node.js 22"
 
